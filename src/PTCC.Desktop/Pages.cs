@@ -22,15 +22,40 @@ internal sealed partial class Main
     {
         var grid = GridView(); Col(grid, "Mã|编号", "Id"); Col(grid, "Công việc|任务", "Title"); Col(grid, "Mã nhân viên|员工编号", "Owner"); Col(grid, "Ca|班次", "Shift"); Col(grid, "Giờ|时间", "Time"); Col(grid, "Trạng thái|状态", "Status");
         void Fill() => grid.ItemsSource = state!.Jobs.Where(j => (j.Id + " " + JobName(j) + " " + j.Owner).Contains(filter, StringComparison.OrdinalIgnoreCase))
-            .Select(j => new { j.Id, Title = JobName(j), j.Owner, Shift = j.Shifts, j.Time, Status = j.Active == "YES" ? L("Đang hoạt động|已启用") : L("Chưa kích hoạt|未启用"), Job = j }).ToList();
-        var bar = Bar(body); Search(bar, Fill); bar.Children.Add(Btn("+  Thêm công việc|+  新建任务", () => Editor(null)));
+            .Select(j => new { j.Id, Title = JobName(j), j.Owner, Shift = j.Shifts switch { "DAY" => Shift("DAY"), "NIGHT" => Shift("NIGHT"), "DAY,NIGHT" => L("Cả hai ca|Both shifts|两个班次"), _ => "—" }, j.Time, Status = state.PendingTasks.Contains(j.Id) ? L("Chờ ghi Excel|Excel pending|等待写入 Excel") : j.Active == "YES" ? L("Đang hoạt động|已启用") : L("Chưa kích hoạt|未启用"), Job = j }).ToList();
+        body.Children.Add(Text("Thêm tên, chọn người phụ trách và lịch. Lưu nháp nếu chưa sẵn sàng lên lịch.|Enter a name, assignee and schedule. Save a draft if it is not ready to schedule.|输入名称，选择负责人和排程。尚未准备好时可保存草稿。",14));
+        var bar = Bar(body);
+        var add = Btn("+ Thêm công việc|+ Add task|+ 新建任务", () => Editor(null));
+        Primary(add);
+        bar.Children.Add(add);
+        Search(bar, Fill);
+        var actions = Bar(body);
+        var activateButton = Btn("Kích hoạt|Activate|启用",async () =>
+        {
+            if (grid.SelectedItem is not {} row) return;
+            var job = (Job)row.GetType().GetProperty("Job")!.GetValue(row)!;
+            if (job.Active != "YES") await Editor(job, activate:true);
+            else if (await Authorize())
+            {
+                await Run(() => { station.Propose(job with { Active="NO" }, job); station.Sync(); });
+                await Poll(true);
+            }
+        });
+        actions.Children.Add(activateButton);
+        grid.SelectionChanged += (_,_) =>
+        {
+            var job = grid.SelectedItem?.GetType().GetProperty("Job")?.GetValue(grid.SelectedItem) as Job;
+            activateButton.IsEnabled = job != null && !state!.PendingTasks.Contains(job.Id);
+            activateButton.Content = job?.Active == "YES" ? L("Tạm dừng|Deactivate|停用") : L("Kích hoạt|Activate|启用");
+        };
+        activateButton.IsEnabled = false;
         async Task EditSelected() { if (grid.SelectedItem is { } item) await Editor((Job)item.GetType().GetProperty("Job")!.GetValue(item)!); }
-        bar.Children.Add(Btn("Nhân bản|Duplicate|复制任务", async () =>
+        actions.Children.Add(Btn("Nhân bản|Duplicate|复制任务", async () =>
         {
             if (grid.SelectedItem is { } item) await Editor((Job)item.GetType().GetProperty("Job")!.GetValue(item)!, true);
         }));
-        bar.Children.Add(Btn("Sửa công việc|编辑任务", EditSelected)); grid.MouseDoubleClick += async (_, _) => { try { await EditSelected(); } catch (Exception e) { Error(e); } };
-        bar.Children.Add(Btn("Lưu trữ công việc|归档任务", async () =>
+        actions.Children.Add(Btn("Sửa công việc|编辑任务", EditSelected)); grid.MouseDoubleClick += async (_, _) => { try { await EditSelected(); } catch (Exception e) { Error(e); } };
+        actions.Children.Add(Btn("Lưu trữ công việc|归档任务", async () =>
         {
             if (grid.SelectedItem is not { } item || !await Authorize()) return;
             var job = (Job)item.GetType().GetProperty("Job")!.GetValue(item)!;
@@ -58,7 +83,8 @@ internal sealed partial class Main
         var end = scope == "week" ? start.AddDays(6) : start.AddMonths(scope == "month" ? 1 : 3).AddDays(-1);
         var days = Enumerable.Range(0, end.DayNumber - start.DayNumber + 1).Select(i => start.AddDays(i)).Where(d => weekday < 0 || ((int)d.DayOfWeek + 6) % 7 == weekday).ToArray();
         var bar = Bar(body); bar.Children.Add(Btn("‹", () => PageDate(-1))); bar.Children.Add(Btn("›", () => PageDate(1)));
-        var date = new DatePicker { SelectedDate = anchor.ToDateTime(TimeOnly.MinValue), Margin = new(3) }; date.SelectedDateChanged += async (_, _) => { if (date.SelectedDate is { } dt) { anchor = DateOnly.FromDateTime(dt); await RangeChanged(); } }; bar.Children.Add(date);
+        var date = DateField(anchor.ToDateTime(TimeOnly.MinValue)); date.SelectedDateChanged += async (_, _) => { if (date.SelectedDate is { } dt) { anchor = DateOnly.FromDateTime(dt); await RangeChanged(); } }; bar.Children.Add(date);
+        bar.Children.Add(Btn("Hôm nay|Today|今天", async () => { anchor = Current()?.Item1 ?? DateOnly.FromDateTime(station.LocalNow); await RangeChanged(); }));
         string[] scopes = ["week", "month", "quarter"]; Selector(bar, "Khoảng thời gian|期间", [L("Tuần|周"), L("Tháng|月"), L("Quý|季")], Array.IndexOf(scopes, scope), i => { scope = scopes[i]; Render(); });
         var monday = Calendar.Monday(first); int weekCount = (first.AddMonths(1).AddDays(-1).DayNumber - monday.DayNumber) / 7 + 1;
         Selector(bar, "Tuần trong tháng|月内周", Enumerable.Range(0, weekCount).Select(i => $"W{i + 1}  {monday.AddDays(7 * i):dd/MM}–{monday.AddDays(7 * i + 6):dd/MM}").ToArray(), (anchor.DayNumber - monday.DayNumber) / 7, i => { anchor = monday.AddDays(i * 7 + 3); scope = "week"; Render(); });
@@ -69,6 +95,7 @@ internal sealed partial class Main
             var b = Btn($"{L(label)}  {current.Count(s => Match(s, key))}", () => { metric = key; Render(); return Task.CompletedTask; }); if (metric == key) b.FontWeight = FontWeights.Bold; tiles.Children.Add(b);
         }
         var grid = GridView(); var dateSlots = new Dictionary<(int, int), Slot>(); var jobs = new List<Job>();
+        var empty = Text("Không có lượt trong phạm vi đang xem. Đổi bộ lọc hoặc thêm công việc.|No work in this view. Change the filters or add a task.|当前范围内暂无任务。请调整筛选条件或新建任务。");
         void Fill()
         {
             var table = new DataTable(); foreach (var col in grid.Columns.ToList()) grid.Columns.Remove(col);
@@ -76,6 +103,19 @@ internal sealed partial class Main
             int colIndex = 0; foreach (var label in fixedHeaders.Concat(days.Select(d => (d == anchor ? "▸ " : "") + d.ToString("ddd\ndd/MM", System.Globalization.CultureInfo.GetCultureInfo(Option("locale", "vi") == "en" ? "en-US" : Option("locale", "vi") == "vi" ? "vi-VN" : "zh-CN")))))
             {
                 string key = "C" + colIndex++; table.Columns.Add(key); Col(grid, label, key);
+                if (colIndex > 4 && grid.Columns[^1] is DataGridTextColumn dayColumn)
+                {
+                    var style = new Style(typeof(TextBlock), (Style)Application.Current.FindResource(typeof(TextBlock)));
+                    style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Center));
+                    style.Setters.Add(new Setter(TextBlock.FontWeightProperty, FontWeights.SemiBold));
+                    foreach (var (mark, brush) in new[] { ("✓", "Success"), ("!", "Danger"), ("●", "Warning"), ("◐", "Info"), ("○", "Muted") })
+                    {
+                        var trigger = new DataTrigger { Binding = new Binding(key), Value = mark };
+                        trigger.Setters.Add(new Setter(TextBlock.ForegroundProperty, new DynamicResourceExtension(brush)));
+                        style.Triggers.Add(trigger);
+                    }
+                    dayColumn.ElementStyle = style;
+                }
             }
             dateSlots.Clear(); jobs.Clear();
             foreach (var g in state.Slots.Where(s => days.Contains(s.Date) && (shift == "" || shift == s.Shift) && (employeeFilter == "" || employeeFilter == s.Job.Owner) && JobName(s.Job).Contains(filter, StringComparison.OrdinalIgnoreCase)).GroupBy(s => (s.Job.Id, s.Shift)))
@@ -85,6 +125,7 @@ internal sealed partial class Main
                 foreach (var s in g) { int col = 4 + Array.IndexOf(days, s.Date); row[col] = Mark(s); dateSlots[(jobs.Count, col)] = s; }
                 table.Rows.Add(row); jobs.Add(j);
             }
+            empty.Visibility = table.Rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             grid.ItemsSource = table.DefaultView; grid.FrozenColumnCount = Math.Min(4, grid.Columns.Count); grid.CanUserSortColumns = false; grid.CanUserReorderColumns = false;
         }
         var filters = Bar(body); Search(filters, Fill); CommonFilters(filters, Fill); Fill(); grid.SelectionUnit = DataGridSelectionUnit.Cell;
@@ -96,7 +137,7 @@ internal sealed partial class Main
         }
         grid.PreviewMouseLeftButtonUp += async (_, e) => { if (e.OriginalSource is not DependencyObject o || AncestorCell(o) == null) return; try { await InspectCell(); } catch (Exception ex) { Error(ex); } };
         grid.PreviewKeyDown += async (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; try { await InspectCell(); } catch (Exception ex) { Error(ex); } } };
-        body.Children.Add(grid); body.Children.Add(Text("○ Theo lịch    ● Cần nhận    ◐ Đã nhận    ✓ Đã nộp    ! Quá hạn|○ 已计划    ● 待确认    ◐ 已确认    ✓ 已提交    ! 逾期", 14));
+        body.Children.Add(grid); body.Children.Add(empty); body.Children.Add(Text("○ Theo lịch    ● Cần nhận    ◐ Đã nhận    ✓ Đã nộp    ! Quá hạn|○ 已计划    ● 待确认    ◐ 已确认    ✓ 已提交    ! 逾期", 14));
     }
     static DataGridCell? AncestorCell(DependencyObject? item)
     {

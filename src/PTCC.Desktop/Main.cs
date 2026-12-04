@@ -7,7 +7,7 @@ using System.Media;
 using Forms = System.Windows.Forms;
 namespace Gtm;
 
-internal sealed record Snapshot(List<Job> Jobs, List<Slot> Slots, List<Employee> People, List<Plan> Plans, int Pending, string Error, string Workbook, Dictionary<string, string> Options, HashSet<string> Waiting);
+internal sealed record Snapshot(List<Job> Jobs, List<Slot> Slots, List<Employee> People, List<Plan> Plans, int Pending, string Error, string Workbook, Dictionary<string, string> Options, HashSet<string> Waiting, HashSet<string> PendingTasks);
 internal sealed partial class Main : Window
 {
     readonly Station station;
@@ -78,11 +78,11 @@ internal sealed partial class Main : Window
                 if (force || (station.Pending > 0 && (station.SyncMessage == "" || station.Now >= retry)) || state == null || changed != seen || station.Now >= retry) { station.Sync(); seen = changed; retry = station.Now.AddSeconds(station.SyncMessage == "" ? 60 : 12); }
                 station.Tick(); var slots = station.Slots(DateOnly.MinValue, DateOnly.MaxValue);
                 return new Snapshot(station.Jobs(), slots, station.Employees(), station.Plans(), station.Pending, station.SyncMessage, path,
-                    new[] { "locale", "theme", "audio", "usb", "reminder", "size", "density", "awake", "startup", "idle", "retention" }.ToDictionary(k => k, k => station.Get(k)), station.QueuedSlots());
+                    new[] { "locale", "theme", "audio", "usb", "reminder", "size", "density", "awake", "startup", "idle", "retention" }.ToDictionary(k => k, k => station.Get(k)), station.QueuedSlots(),station.PendingEdits().ToHashSet());
             });
             var old = state; state = snap; var current = Current();
 
-            if (old == null && current is { } initial) { anchor = initial.Item1; shift = initial.Item2; }
+            if (old == null && current is { } initial) { anchor = initial.Item1; }
             lastShift = current;
             beacon.Connect(Option("usb", "") == "SIM");
             SetThreadExecutionState(Option("awake", "OFF") == "ON" ? 0x80000001u : 0x80000000u);
@@ -108,14 +108,28 @@ internal sealed partial class Main : Window
     {
         var b = new Button { Content = L(text) }; b.Click += async (_, _) => { b.IsEnabled = false; try { await click(); } catch (Exception e) { Error(e); } finally { b.IsEnabled = true; } }; return b;
     }
+    static void Primary(Button button)
+    {
+        button.SetResourceReference(BackgroundProperty, "Accent");
+        button.SetResourceReference(ForegroundProperty, "AccentInk");
+    }
+    string LocaleName => Option("locale", "vi") switch { "en" => "en-GB", "zh" => "zh-CN", _ => "vi-VN" };
+    DatePicker DateField(DateTime? date) => new()
+    {
+        Language = System.Windows.Markup.XmlLanguage.GetLanguage(LocaleName),
+        SelectedDate = date,
+        Margin = new(3)
+    };
     void Error(Exception e) => MessageBox.Show(this, Explain(e.Message), "GTM", MessageBoxButton.OK, MessageBoxImage.Warning);
     string Explain(string k) => k switch
     {
         "pin" or "pinlength" => L("Kiểm tra PIN quản lý (6–64 chữ số).|请检查管理 PIN（6–64 位数字）。"),
         "wait" => L("Đã nhập sai PIN. Vui lòng đợi rồi thử lại.|PIN 错误，请稍后重试。"),
+        "name" => L("Nhập tên công việc.|Enter a task name.|请输入任务名称。"),
+        "plan" => L("Thiết lập ca làm việc trước khi kích hoạt.|Set up a shift plan before activating.|请先设置班次。"),
         "employee" => L("Hãy chọn mã nhân viên đang hoạt động.|请选择有效的员工编号。"),
         "files" or "extension" or "empty" => L("Kiểm tra tệp bắt buộc, dung lượng và đuôi tệp.|请检查必需文件、文件大小及扩展名。"),
-        "shift" or "time" or "plan" or "effective" or "deadline" => L("Kiểm tra ca, ngày hiệu lực, giờ thông báo và hạn hoàn thành.|请检查班次、生效日期、通知和截止时间。"),
+        "shift" or "time" or "effective" or "deadline" => L("Kiểm tra ca, ngày hiệu lực, giờ thông báo và hạn hoàn thành.|请检查班次、生效日期、通知和截止时间。"),
         "note" or "reason" => L("Hãy nhập ghi chú giải thích.|请填写说明。"),
         "rule" => L("Quy tắc lịch chưa hợp lệ.|排程规则无效。"),
         "conflict" => L("Dữ liệu đã thay đổi. Kiểm tra Excel và tải lại.|数据已变更。请检查 Excel 并重新加载。"),
@@ -127,7 +141,7 @@ internal sealed partial class Main : Window
     WrapPanel Bar(Panel parent) { var p = new WrapPanel(); parent.Children.Add(p); return p; }
     Task Go(int i)
     {
-        page = i; filter = ""; metric = ""; Render();
+        page = i; filter = ""; metric = ""; ((ScrollViewer)content.Children[0]).ScrollToTop(); Render();
         if (SystemParameters.ClientAreaAnimation) body.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0.78, 1, TimeSpan.FromMilliseconds(120)));
         return Task.CompletedTask;
     }
@@ -136,7 +150,7 @@ internal sealed partial class Main : Window
         if (state == null) return; ((ScrollViewer)content.Children[0]).VerticalScrollBarVisibility = page == 2 ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto; Theme(); nav.Children.Clear(); body.Children.Clear(); search = null;
         nav.Children.Add(Text("GTM", 34, true)); nav.Children.Add(Text("Goertek Task Management", 13)); if (station.IsDemo) { nav.Children.Add(Text("DEMO", 16, true)); nav.Children.Add(Btn("Thử nghiệm|Scenarios|演示场景", DemoMenu)); }
         nav.Children.Add(new Border { Height = 25 });
-        for (int i = 0; i < 6; i++) { int idx = i; var b = Btn(titles[i], () => Go(idx)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.FontWeight = idx == page ? FontWeights.Bold : FontWeights.Normal; if (idx == page) { b.SetResourceReference(BackgroundProperty, "Ink"); b.SetResourceReference(ForegroundProperty, "Panel"); } nav.Children.Add(b); }
+        for (int i = 0; i < 6; i++) { int idx = i; var b = Btn(titles[i], () => Go(idx)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.FontWeight = idx == page ? FontWeights.Bold : FontWeights.Normal; if (idx == page) { Primary(b); } nav.Children.Add(b); }
         nav.Children.Add(Btn("Toàn màn hình · F11|全屏 · F11", () => { Full(); return Task.CompletedTask; }));
         nav.Children.Add(Btn("Thoát GTM|退出 GTM", Exit));
         body.Children.Add(Text(titles[page], 28, true)); if (page == 0) Watch(); if (page == 1) Overview(); if (page == 2) Dashboard(); if (page == 3) TasksPage(); if (page == 4) History(); if (page == 5) Settings();

@@ -45,4 +45,4 @@ python tools/migrate.py demo/original/PTCC_MASTER.xlsx out/migrated-demo
 
 [Hợp đồng dữ liệu](docs/DATA.md) · [Kiểm thử và nghiệm thu tại trạm](docs/VERIFICATION.md)
 
-Bản cập nhật 0.2 có [hướng dẫn demo](docs/DEMO-QUICKSTART.md), [từ điển chỉ số](docs/ANALYTICS.md) và [báo cáo nghiệm thu còn thiếu](docs/REBUILD-VERIFICATION.md).
+Bản cập nhật 0.2.1 có [hướng dẫn demo](docs/DEMO-QUICKSTART.md), [từ điển chỉ số](docs/ANALYTICS.md) và [báo cáo nghiệm thu còn thiếu](docs/REBUILD-VERIFICATION.md).

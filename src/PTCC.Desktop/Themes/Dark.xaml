@@ -9,4 +9,9 @@
 <SolidColorBrush x:Key="Accent" Color="#E9B44C"/>
 <SolidColorBrush x:Key="AccentInk" Color="#1B1405"/>
 <SolidColorBrush x:Key="Focus" Color="#93C5FD"/>
+<SolidColorBrush x:Key="SelectionSurface" Color="#30435E"/>
+<SolidColorBrush x:Key="Success" Color="#78E0B3"/>
+<SolidColorBrush x:Key="Warning" Color="#FFC575"/>
+<SolidColorBrush x:Key="Danger" Color="#FF9CB0"/>
+<SolidColorBrush x:Key="Info" Color="#A8CFFF"/>
 </ResourceDictionary>

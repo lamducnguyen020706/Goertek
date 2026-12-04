@@ -1,6 +1,6 @@
 # Dùng thử GTM
 
-Giải nén toàn bộ GTM-Demo-win-x64.zip vào một thư mục có quyền ghi. Chạy **Start Demo.cmd**. Lần đầu GTM tạo workspace DEMO gồm ba nhân viên DEMO01–DEMO03, 12 định nghĩa thử và hai công việc thông báo sau hai và năm phút. Có khoảng ba tuần lịch sử, ca ngày/đêm và tệp nộp thực tế. PIN quản lý thử nghiệm là **246810**. Nhãn DEMO luôn hiển thị ở thanh bên.
+Giải nén toàn bộ GTM-Demo-win-x64.zip vào một thư mục có quyền ghi. Chạy **Start Demo.cmd** hoặc **GTM.exe** trong gói demo. Lần đầu GTM tạo workspace DEMO gồm ba nhân viên DEMO01–DEMO03, 12 định nghĩa thử và hai công việc thông báo sau hai và năm phút. Có khoảng ba tuần lịch sử, ca ngày/đêm và tệp nộp thực tế. PIN quản lý thử nghiệm là **246810**. Nhãn DEMO luôn hiển thị ở thanh bên.
 
 1. Chờ công việc thử đến giờ rồi nhấn **Đã nhận/Xác nhận** trực tiếp. Mở lượt và kiểm tra người được giao, ngày làm việc, ca.
 2. Trong menu **Thử nghiệm**, mở thư mục tệp mẫu. Chọn báo cáo TXT, XLSX hoặc PDF, thêm vào lượt rồi **Nộp hoàn thành**. Mở workbook demo để tìm mã lượt và dấu ✓.

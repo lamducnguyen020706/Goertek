@@ -19,7 +19,7 @@ public partial class App : Application
         if (!first) { PostMessage(new IntPtr(0xffff), Wake, IntPtr.Zero, IntPtr.Zero); Shutdown(); return; }
         try
         {
-            bool night = Array.Exists(e.Args, x => x == "--demo-night"); bool demo = night || Array.Exists(e.Args, x => x == "--demo");
+            bool night = Array.Exists(e.Args, x => x == "--demo-night"); bool demo = night || Array.Exists(e.Args, x => x == "--demo") || File.Exists(Path.Combine(AppContext.BaseDirectory, "GTM.demo"));
             string demoName = night ? "DEMO-NIGHT" : "DEMO";
             if (demo)
             {

@@ -31,3 +31,9 @@ LTD-1101J vẫn cần thông tin bộ điều khiển máy tính/relay/PLC và g
 Giải nén vào thư mục thử có dấu và khoảng trắng. Chạy Start Demo.cmd, ghi phiên bản Windows. Kiểm tra sáu màn hình, cả ba locale, Light/Dark/Follow Windows ở 1366×768 và 1920×1080, 100/125/150% DPI. Chụp watch, Tổng quan, matrix, trình sửa và form nộp, kể cả trạng thái thiếu cấu hình.
 
 Thử nhận hai cảnh báo, nộp tệp TXT/XLSX/PDF, lỗi thiếu tệp, đổi người thực hiện, NO_DATA, khóa Excel thật và mở lại. Kiểm tra sửa bản nộp giữ các tệp cũ. Thử F11, tray, khởi chạy lần hai, nhập ghi chú lúc cảnh báo mới đến, chuyển thư mục sau thoát. Xác nhận việc cập nhật bằng thư mục mới rồi chuyển data/attachments/config giữ nguyên PIN, lịch sử và tệp.
+
+## Sửa giao diện 0.2.1
+
+Mục đang chọn và nút chính dùng cặp màu Accent/AccentInk. Danh sách thả xuống và ô ngày dùng khung WPF theo theme. Màn hình tiến độ dùng cả ký hiệu và màu cho từng trạng thái, có nút Hôm nay và mặc định hiển thị mọi ca. Trong Quản lý công việc, nút Thêm công việc mở trình soạn với Lưu nháp và Lưu và kích hoạt ở chân cửa sổ. Có nút Kích hoạt hoặc Tạm dừng khi chọn một công việc. Gói demo mở đúng workspace khi chạy trực tiếp GTM.exe nhờ tệp GTM.demo đi kèm.
+
+Build Windows x64 được tạo trên Linux. Kiểm tra giao diện trực tiếp trên Windows vẫn còn chờ, bao gồm độ tương phản hiển thị, danh sách thả xuống, lịch và các thao tác kích hoạt.

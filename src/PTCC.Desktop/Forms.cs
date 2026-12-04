@@ -26,21 +26,27 @@ internal sealed partial class Main
             var c = Field(title, new ComboBox { ItemsSource = items.ToArray(), MinHeight = 34 });
             var template = new DataTemplate(); var factory = new FrameworkElementFactory(typeof(TextBlock)); factory.SetBinding(TextBlock.TextProperty, new Binding { Converter = new ChoiceLabels(host) }); template.VisualTree = factory; c.ItemTemplate = template; c.SelectedItem = val; if (c.SelectedIndex < 0 && c.Items.Count > 0) c.SelectedIndex = 0; return c;
         }
-        public DatePicker Date(string title, DateOnly d) => Field(title, new DatePicker { SelectedDate = d.ToDateTime(TimeOnly.MinValue) });
-        public async Task<bool> ShowSave(Func<Task> save, string ok = "Lưu|保存")
+        public DatePicker Date(string title, DateOnly d) => Field(title, host.DateField(d.ToDateTime(TimeOnly.MinValue)));
+        public async Task<bool> ShowSave(Func<Task> save, string ok = "Lưu|保存", Func<Task>? saveDraft = null)
         {
             var done = false; bool saving = false; bool dirty = false;
             Window.AddHandler(TextBox.TextChangedEvent, new TextChangedEventHandler((_, _) => dirty = true));
             Window.AddHandler(System.Windows.Controls.Primitives.Selector.SelectionChangedEvent, new SelectionChangedEventHandler((_, _) => dirty = true));
             Window.AddHandler(System.Windows.Controls.Primitives.ToggleButton.CheckedEvent, new RoutedEventHandler((_, _) => dirty = true)); var error = host.Text(""); Fields.Children.Add(error);
             var cancel = host.Btn("Đóng|关闭", () => { Window.Close(); return Task.CompletedTask; }); actions.Children.Add(cancel);
-            var submit = host.Btn(ok, async () =>
+            Button SaveButton(string label, Func<Task> action) => host.Btn(label, async () =>
             {
-                if (saving) return; saving = true; cancel.IsEnabled = false;
-                try { await save(); done = true; Window.Close(); }
+                if (saving) return;
+                saving = true;
+                actions.IsEnabled = false;
+                try { await action(); done = true; Window.Close(); }
                 catch (Exception e) { error.Text = host.Explain(e.Message); error.BringIntoView(); }
-                finally { saving = false; cancel.IsEnabled = true; }
-            }); actions.Children.Add(submit);
+                finally { saving = false; actions.IsEnabled = true; }
+            });
+            if (saveDraft != null) actions.Children.Add(SaveButton("Lưu nháp|Save draft|保存草稿",saveDraft));
+            var submit = SaveButton(ok,save);
+            Primary(submit);
+            actions.Children.Add(submit);
             Window.Closing += (_, e) =>
             {
                 if (saving && !done) { e.Cancel = true; return; }
@@ -106,7 +112,7 @@ internal sealed partial class Main
     }
     string Outcome(string code) => code == "NO_DATA" ? L("Không phát sinh|无发生") : L("Đã thực hiện|已完成");
     Task Open(string path) { if (!File.Exists(path) && !Directory.Exists(path)) throw new FileNotFoundException(L("Thiếu tệp|文件缺失"), path); Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); return Task.CompletedTask; }
-    async Task Editor(Job? j, bool duplicate = false)
+    async Task Editor(Job? j, bool duplicate = false, bool activate = false)
     {
         if (!await Authorize()) return;
         var f = new Form(this, j == null ? "Thêm công việc|新建任务" : "Sửa công việc|编辑任务");
@@ -133,7 +139,7 @@ internal sealed partial class Main
         for (int d = 1; d <= 31; d++)
         {
             int number = d; var chip = new System.Windows.Controls.Primitives.ToggleButton { Content = d.ToString(), IsChecked = selectedDays.Contains(d), Width = 39, Height = 33, Margin = new(2) };
-            chip.Click += (_, _) => { if (chip.IsChecked == true) selectedDays.Add(number); else selectedDays.Remove(number); md.Text = string.Join(",", selectedDays.Where(n => n > 0).Order()); };
+            chip.Click += (_, _) => { if (chip.IsChecked == true) { if(cycle.Text=="Q") { selectedDays.Clear(); foreach(var sibling in monthDays.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>()) if(sibling!=chip) sibling.IsChecked=false; } selectedDays.Add(number); } else selectedDays.Remove(number); md.Text = string.Join(",", selectedDays.Where(n => n > 0).Order()); };
             monthDays.Children.Add(chip);
         }
         f.Fields.Children.Add(monthDays);
@@ -143,12 +149,12 @@ internal sealed partial class Main
         var sh = f.Choice("Ca áp dụng|适用班次", ["", "DAY", "NIGHT", "DAY,NIGHT"], j.Shifts);
         var time = f.Input("Giờ thông báo (HH:mm)|通知时间（HH:mm）", j.Time); var due = f.Input("Hạn hoàn thành (HH:mm)|截止时间（HH:mm）", j.Due); var offset = f.Choice("Hạn cách ngày làm việc|截止日期偏移", ["", "0", "1"], j.Offset);
         var req = f.Choice("Bắt buộc tệp|文件必需", ["", "YES", "NO"], j.Files); var ext = f.Input("Định dạng tệp|扩展名", j.Extensions);
-        var reminder = f.Input("Nhắc lại sau (phút)|提醒间隔（分钟）", j.Reminder); var priority = f.Choice("Mức ưu tiên|优先级", ["", "HIGH", "NORMAL", "LOW"], j.Priority); var remark = f.Input("Ghi chú|备注", j.Note); var active = f.Choice("Kích hoạt|启用", ["NO", "YES"], j.Active);
-        if (isNew) { active.SelectedItem = "YES"; req.SelectedItem = "NO"; }
-        Job Draft()
+        var reminder = f.Input("Nhắc lại sau (phút)|提醒间隔（分钟）", j.Reminder); var priority = f.Choice("Mức ưu tiên|优先级", ["", "HIGH", "NORMAL", "LOW"], j.Priority); var remark = f.Input("Ghi chú|备注", j.Note);
+        if (isNew) req.SelectedItem = "NO";
+        Job Draft(bool enabled = true)
         {
             var rule = cycle.Text switch { "M" => last.IsChecked == true ? "LAST_DAY" : "DAY=" + md.Text, "Q" => "MONTH=" + qm.Text + ";DAY=" + md.Text, "ONCE" => "DATE=" + once.SelectedDate?.ToString("yyyy-MM-dd"), _ => string.Join(",", checks.Select((c, i) => c.IsChecked == true ? Calendar.Weekdays[i] : null).Where(a => a != null)) };
-            return j with { Name = name.Text.Trim(), English = en.Text, EnglishDescription = enDesc.Text, EnglishOutput = enOutput.Text, Description = desc.Text, Chinese = cn.Text, ChineseDescription = zhDesc.Text, Department = department.Text, Owner = owner.Text, Cycle = cycle.Text, Rule = rule, Time = time.Text, Due = due.Text, Output = output.Text, ChineseOutput = zout.Text, Files = req.Text, Extensions = ext.Text.ToUpperInvariant(), Shifts = sh.Text, Active = active.Text, Priority = priority.Text, Note = remark.Text, Reminder = reminder.Text, Offset = offset.Text };
+            return j with { Name = name.Text.Trim(), English = en.Text, EnglishDescription = enDesc.Text, EnglishOutput = enOutput.Text, Description = desc.Text, Chinese = cn.Text, ChineseDescription = zhDesc.Text, Department = department.Text, Owner = owner.Text, Cycle = cycle.Text, Rule = rule, Time = time.Text, Due = due.Text, Output = output.Text, ChineseOutput = zout.Text, Files = req.Text, Extensions = ext.Text.ToUpperInvariant(), Shifts = sh.Text, Active = enabled ? "YES" : "NO", Priority = priority.Text, Note = remark.Text, Reminder = reminder.Text, Offset = offset.Text };
         }
         var preview = Text(""); void UpdatePreview()
         {
@@ -159,7 +165,7 @@ internal sealed partial class Main
                 {
                     var date = today.AddDays(i); var plan = state.Plans.LastOrDefault(p => p.Effective <= date) ?? throw new ArgumentException("plan");
                     if (!Calendar.Matches(job.Cycle, job.Rule, date)) continue;
-                    foreach (var shift in job.Shifts.Split(',')) { var scheduled = plan.Resolve(date, shift, Calendar.Clock(job.Time)); lines.Add($"{date:dd/MM} · {Shift(shift)} · {scheduled:dd/MM HH:mm}   {job.Deadline(date, scheduled):dd/MM HH:mm}"); }
+                    foreach (var shift in job.Shifts.Split(',')) { var scheduled = plan.Resolve(date, shift, Calendar.Clock(job.Time)); if (scheduled < station.LocalNow) continue; lines.Add($"{date:dd/MM} · {Shift(shift)} · {scheduled:dd/MM HH:mm}   {job.Deadline(date, scheduled):dd/MM HH:mm}"); }
                 }
                 preview.Text = string.Join("\n", lines) + "\n" + L("Ngày không tồn tại được bỏ qua.|不存在的日期将跳过。");
             }
@@ -185,15 +191,23 @@ internal sealed partial class Main
         f.Fields.Children.Insert(f.Fields.Children.Count - 1, new Expander { Header = L("Thông tin bổ sung và bản dịch|Details and translations|详细信息与翻译"), Content = advanced, Margin = new(0, 12, 0, 8) });
         f.Window.Width = Math.Min(960, SystemParameters.WorkArea.Width - 40);
         var layout = new Grid(); layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
-        var parent = (ScrollViewer)f.Fields.Parent; parent.Content = null; parent.Content = layout; layout.Children.Add(f.Fields);
-        f.Fields.Children.Remove(preview); var previewCard = Card(preview); Grid.SetColumn(previewCard, 1); previewCard.VerticalAlignment = VerticalAlignment.Top; previewCard.Margin = new(20, 0, 0, 0); layout.Children.Add(previewCard);
+        var parent = (ScrollViewer)((DockPanel)f.Window.Content).Children[1]; parent.Content = null; parent.Content = layout; layout.Children.Add(f.Fields);
+        f.Fields.Children.Remove(preview); var previewPane=new StackPanel(); previewPane.Children.Add(Text("Lịch chạy dự kiến|Upcoming schedule|预计排程",18,true)); previewPane.Children.Add(preview); var previewCard = Card(previewPane); Grid.SetColumn(previewCard, 1); previewCard.VerticalAlignment = VerticalAlignment.Top; previewCard.Margin = new(20, 0, 0, 0); layout.Children.Add(previewCard);
         f.Fields.Children.Insert(4, Btn("+ Nhân viên|+ Employee|+ 员工", async () => { await Employees(); owner.ItemsSource = state!.People.Where(p => p.Active).Select(p => p.Code).Prepend("").ToArray(); }));
         if (state!.Plans.Count == 0) f.Fields.Children.Insert(4, Btn("Thiết lập ca|Set up shifts|设置班次", async () => { await PlanEditor(); UpdatePreview(); }));
         f.Window.AddHandler(TextBox.TextChangedEvent, new TextChangedEventHandler((_, _) => UpdatePreview()));
         f.Window.AddHandler(System.Windows.Controls.Primitives.Selector.SelectionChangedEvent, new SelectionChangedEventHandler((_, _) => RecurrenceChanged()));
         foreach (var c in checks) c.Click += (_, _) => UpdatePreview(); last.Click += (_, _) => UpdatePreview();
         RecurrenceChanged();
-        f.Fields.Children.Add(Btn("Lưu nháp|Save draft|保存草稿", async () => { var draft = Draft() with { Active = "NO" }; await Run(() => { station.Propose(draft, original); station.Sync(); }); f.Window.Close(); await Poll(true); }));
-        if (await f.ShowSave(async () => { var job = Draft(); await Run(() => { station.Propose(job, original); station.Sync(); }); })) await Poll(true);
+        bool editingActiveTask = original?.Active == "YES";
+        async Task SaveDefinition(bool active)
+        {
+            if (!await Authorize()) throw new ArgumentException("pin");
+            var job = Draft(active);
+            await Run(() => { station.Propose(job, original); station.Sync(); });
+        }
+        string action = editingActiveTask && !activate ? "Lưu thay đổi|Save changes|保存更改" : "Lưu và kích hoạt|Save and activate|保存并启用";
+        Func<Task>? draft = original?.Active=="YES" ? null : () => SaveDefinition(false);
+        if (await f.ShowSave(() => SaveDefinition(true), action, draft)) await Poll(true);
     }
 }

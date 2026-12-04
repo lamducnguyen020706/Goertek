@@ -59,7 +59,7 @@ internal sealed partial class Main
             string language=new[]{"vi","en","zh"}[locale.SelectedIndex],theme=new[]{"Light","Dark","Windows"}[appearance.SelectedIndex],minutes=interval.Text;
             await Run(()=>{station.Option("reminder",minutes);station.Option("locale",language);station.Option("theme",theme);});await Poll(true);
         }));
-        prefs.Children.Add(Btn("Giám sát và khởi động|Monitoring and startup|监控与启动", Preferences));
+        var monitoring=Btn("Giám sát và khởi động|Monitoring and startup|监控与启动", Preferences); monitoring.VerticalAlignment=VerticalAlignment.Top; prefs.Children.Add(monitoring);
         var light = Section("LTD-1101J · Đèn xoay có còi|LTD-1101J · 声光警示灯", beacon.Connected ? "Mô phỏng đang kết nối.|模拟设备已连接。" : "Chưa cấu hình bộ điều khiển đèn. Loa máy tính có thể báo độc lập.|尚未配置控制器，电脑可独立播放提示音。");
         light.Children.Add(Btn("Thử âm báo|测试声音", () => { sound.Play(); return Task.CompletedTask; }));
         light.Children.Add(Btn(beacon.Connected ? "Ngắt mô phỏng|断开模拟设备" : "Kết nối mô phỏng|连接模拟设备", async () => { if (!await Authorize()) return; string mode = beacon.Connected ? "OFF" : "SIM"; await Run(() => station.Option("usb", mode)); await Poll(true); }));

@@ -36,8 +36,8 @@ internal sealed partial class Main
     void Overview()
     {
         var bar = Bar(body);
-        var from = new DatePicker { SelectedDate = analysisFrom.ToDateTime(TimeOnly.MinValue), Margin = new(4) };
-        var to = new DatePicker { SelectedDate = analysisTo.ToDateTime(TimeOnly.MinValue), Margin = new(4) };
+        var from = DateField(analysisFrom.ToDateTime(TimeOnly.MinValue));
+        var to = DateField(analysisTo.ToDateTime(TimeOnly.MinValue));
         bar.Children.Add(from); bar.Children.Add(to);
         bar.Children.Add(Btn("Áp dụng|Apply|应用", async () =>
         {
@@ -111,8 +111,22 @@ internal sealed partial class Main
             var card = Card(p); card.Margin = new(0, 0, 12, 0); cards.Children.Add(card);
         }
         overviewPanel.Children.Add(cards);
-        var duration = Analytics.Duration(analysisRows, true);
-        overviewPanel.Children.Add(Text($"{L("Phản hồi nhận việc · Trung vị / P90 (giây)|Acknowledgement · Median / P90 (seconds)|确认响应 · 中位数 / P90（秒）")}   {duration.Median:0.#} / {duration.P90:0.#}   ({duration.Coverage}/{analysisRows.Count})"));
+        var timing = Bar(overviewPanel);
+        foreach (bool acknowledgement in new[] { true, false })
+        {
+            var durations = Analytics.Duration(analysisRows, acknowledgement);
+            var ids = analysisRows.Where(row =>
+                (acknowledgement ? row.FirstAck : row.FirstSubmit) is { } stamp &&
+                Calendar.Local(stamp) >= row.Slot.Scheduled).Select(row => row.Slot.Id).ToArray();
+            string label = acknowledgement
+                ? L("Thời gian đến lúc nhận|Time to acknowledgement|确认耗时")
+                : L("Thời gian đến lúc nộp|Time to submission|提交耗时");
+            string values = durations.Median is { } median
+                ? $"{TimeSpan.FromSeconds(median):g} / {TimeSpan.FromSeconds(durations.P90!.Value):g}"
+                : "—";
+            timing.Children.Add(Btn($"{label} · {values} · {durations.Coverage}/{analysisRows.Count}", () => AnalyticalRecords(ids)));
+        }
+        overviewPanel.Children.Add(Text("Trung vị / P90 · số lượt có thời gian hợp lệ|Median / P90 · records with valid timestamps|中位数 / P90 · 时间有效的记录数", 12));
         var groups = new TabControl();
         foreach (var dimension in panelOrder)
         {
