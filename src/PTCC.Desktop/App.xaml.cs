@@ -1,0 +1,33 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Windows;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Ptcc;
+namespace Gtm;
+
+public partial class App : Application
+{
+    Mutex? mutex;
+    [DllImport("user32")] static extern bool PostMessage(IntPtr window, uint msg, IntPtr wp, IntPtr lp);
+    [DllImport("user32", CharSet = CharSet.Unicode)] internal static extern uint RegisterWindowMessage(string message);
+    internal static readonly uint Wake = RegisterWindowMessage("Goertek.GTM.Show.v1");
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e); mutex = new Mutex(true, @"Local\Goertek.GTM.v1", out bool first);
+        if (!first) { PostMessage(new IntPtr(0xffff), Wake, IntPtr.Zero, IntPtr.Zero); Shutdown(); return; }
+        try
+        {
+            bool demo = Array.Exists(e.Args, x => x == "--demo");
+            string root = demo ? Path.Combine(AppContext.BaseDirectory, "DEMO") : AppContext.BaseDirectory; Directory.CreateDirectory(Path.Combine(root, "data"));
+            var book = Path.Combine(root, "data", "GTM_MASTER.xlsx");
+            if (!File.Exists(book)) File.Copy(Path.Combine(AppContext.BaseDirectory, "resources", demo ? "GTM_DEMO.xlsx" : "PTCC_MASTER.xlsx"), book);
+            var station = new Station(root);
+            if (demo) station.ImportProvenance(Path.Combine(AppContext.BaseDirectory, "resources", "demo-provenance.json"));
+            var main = new Main(station); if (demo) main.Title += " · DEMO"; MainWindow = main; main.Show();
+        }
+        catch (Exception ex) { MessageBox.Show("Không mở được dữ liệu GTM. Hãy giải nén vào thư mục có quyền ghi.\n无法打开数据，请解压到可写目录。\n" + ex.Message, "GTM"); Shutdown(1); }
+    }
+    protected override void OnExit(ExitEventArgs e) { mutex?.Dispose(); base.OnExit(e); }
+}

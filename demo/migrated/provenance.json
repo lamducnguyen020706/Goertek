@@ -1,0 +1,1508 @@
+{
+  "sha256": "0531728490492b92e03f316ab778e530936179830d5812320f7814d0983c3002",
+  "definitions": [
+    [
+      "TEST-0001",
+      "Bàn giao hằng ngày\n每日交接",
+      "Kiểm tra việc bàn giao theo lịch ngày.\n验证按日安排的交接任务。",
+      "Bộ phận thử nghiệm\n测试部门",
+      "Nhân viên thử nghiệm\n测试人员",
+      "D",
+      "MON,TUE,WED,THU,FRI",
+      "08:00:00",
+      "09:00:00",
+      null,
+      "NO",
+      null,
+      "NORMAL",
+      "YES",
+      "Dữ liệu mô phỏng để kiểm thử PTCC.\n用于测试 PTCC 的模拟数据。"
+    ],
+    [
+      "TEST-0002",
+      "Ghi nhật ký hằng tuần\n填写周日志",
+      "Kiểm tra việc ghi nhật ký vào thứ Năm.\n验证每周四的日志填写任务。",
+      "Bộ phận thử nghiệm\n测试部门",
+      "Nhân viên thử nghiệm\n测试人员",
+      "W",
+      "THU",
+      "08:00:00",
+      "09:00:00",
+      "Nhật ký mẫu\n日志样例",
+      "YES",
+      "XLSX,PDF",
+      "HIGH",
+      "YES",
+      "Dữ liệu mô phỏng để kiểm thử PTCC.\n用于测试 PTCC 的模拟数据。"
+    ],
+    [
+      "TEST-0003",
+      "Kiểm tra hai lần mỗi tuần\n每周检查两次",
+      "Kiểm tra lịch vào thứ Hai và thứ Năm.\n验证每周一和周四的检查任务。",
+      "Bộ phận thử nghiệm\n测试部门",
+      "Nhân viên thử nghiệm\n测试人员",
+      "W",
+      "MON,THU",
+      "10:00:00",
+      null,
+      null,
+      "NO",
+      null,
+      "LOW",
+      "YES",
+      "Dữ liệu mô phỏng để kiểm thử PTCC.\n用于测试 PTCC 的模拟数据。"
+    ],
+    [
+      "TEST-0004",
+      "Kiểm đếm hằng tháng\n每月盘点",
+      "Kiểm tra lịch kiểm đếm ngày 3 hằng tháng.\n验证每月 3 日的盘点任务。",
+      "Bộ phận thử nghiệm\n测试部门",
+      "Nhân viên thử nghiệm\n测试人员",
+      "M",
+      "DAY=3",
+      "09:30:00",
+      "11:00:00",
+      null,
+      "NO",
+      null,
+      "NORMAL",
+      "YES",
+      "Dữ liệu mô phỏng để kiểm thử PTCC.\n用于测试 PTCC 的模拟数据。"
+    ],
+    [
+      "TEST-0005",
+      "Lấy mẫu hằng tháng\n每月取样",
+      "Kiểm tra lịch lấy mẫu vào các ngày 1, 10 và 20.\n验证每月 1 日、10 日和 20 日的取样任务。",
+      "Bộ phận thử nghiệm\n测试部门",
+      "Nhân viên thử nghiệm\n测试人员",
+      "M",
+      "DAY=1,10,20",
+      "13:00:00",
+      "15:00:00",
+      null,
+      "NO",
+      null,
+      "HIGH",
+      "YES",
+      "Dữ liệu mô phỏng để kiểm thử PTCC.\n用于测试 PTCC 的模拟数据。"
+    ],
+    [
+      "TEST-0006",
+      "Rà soát cuối tháng\n月末复核",
+      "Kiểm tra lịch rà soát vào ngày cuối cùng của tháng.\n验证每月最后一天的复核任务。",
+      "Bộ phận thử nghiệm\n测试部门",
+      "Nhân viên thử nghiệm\n测试人员",
+      "M",
+      "LAST_DAY",
+      "15:00:00",
+      "16:00:00",
+      "Nhật ký mẫu\n日志样例",
+      "YES",
+      "PDF",
+      "LOW",
+      "YES",
+      "Dữ liệu mô phỏng để kiểm thử PTCC.\n用于测试 PTCC 的模拟数据。"
+    ],
+    [
+      "TEST-0007",
+      "Rà soát hằng quý\n季度复核",
+      "Kiểm tra lịch vào ngày 3 của tháng thứ ba trong quý.\n验证每季度第三个月 3 日的复核任务。",
+      "Bộ phận thử nghiệm\n测试部门",
+      "Nhân viên thử nghiệm\n测试人员",
+      "Q",
+      "MONTH=3;DAY=3",
+      "11:00:00",
+      "13:00:00",
+      "Nhật ký mẫu\n日志样例",
+      "YES",
+      "PDF",
+      "NORMAL",
+      "YES",
+      "Dữ liệu mô phỏng để kiểm thử PTCC.\n用于测试 PTCC 的模拟数据。"
+    ],
+    [
+      "TEST-0008",
+      "Xác minh một lần\n一次性核验",
+      "Kiểm tra lượt xác minh ngày 02/12/2026.\n验证 2026 年 12 月 2 日的一次性核验任务。",
+      "Bộ phận thử nghiệm\n测试部门",
+      "Nhân viên thử nghiệm\n测试人员",
+      "ONCE",
+      "DATE=2026-12-02",
+      "10:00:00",
+      "11:00:00",
+      null,
+      "NO",
+      null,
+      "HIGH",
+      "YES",
+      "Dữ liệu mô phỏng để kiểm thử PTCC.\n用于测试 PTCC 的模拟数据。"
+    ],
+    [
+      "TEST-0009",
+      "Công việc đã tắt\n已停用的检查任务",
+      "Kiểm tra rằng công việc đã tắt không sinh lượt mới.\n验证停用后不再生成新的检查任务。",
+      "Bộ phận thử nghiệm\n测试部门",
+      "Nhân viên thử nghiệm\n测试人员",
+      "D",
+      "THU",
+      "07:00:00",
+      null,
+      null,
+      "NO",
+      null,
+      "LOW",
+      "NO",
+      "Dữ liệu mô phỏng để kiểm thử PTCC.\n用于测试 PTCC 的模拟数据。"
+    ]
+  ],
+  "markers": [
+    {
+      "sheet": "Month",
+      "row": 12,
+      "date": "2026-12-01 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 16,
+      "date": "2026-12-01 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 21,
+      "date": "2026-12-02 00:00:00",
+      "task": "TEST-0001",
+      "marker": "✓",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 28,
+      "date": "2026-12-02 00:00:00",
+      "task": "TEST-0008",
+      "marker": "✓",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 30,
+      "date": "2026-12-03 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 31,
+      "date": "2026-12-03 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 32,
+      "date": "2026-12-03 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 33,
+      "date": "2026-12-03 00:00:00",
+      "task": "TEST-0004",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 36,
+      "date": "2026-12-03 00:00:00",
+      "task": "TEST-0007",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 39,
+      "date": "2026-12-04 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 66,
+      "date": "2026-12-07 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 68,
+      "date": "2026-12-07 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 75,
+      "date": "2026-12-08 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 84,
+      "date": "2026-12-09 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 93,
+      "date": "2026-12-10 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 94,
+      "date": "2026-12-10 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 95,
+      "date": "2026-12-10 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 97,
+      "date": "2026-12-10 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 102,
+      "date": "2026-12-11 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 129,
+      "date": "2026-12-14 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 131,
+      "date": "2026-12-14 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 138,
+      "date": "2026-12-15 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 147,
+      "date": "2026-12-16 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 156,
+      "date": "2026-12-17 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 157,
+      "date": "2026-12-17 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 158,
+      "date": "2026-12-17 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 165,
+      "date": "2026-12-18 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 187,
+      "date": "2026-12-20 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 192,
+      "date": "2026-12-21 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 194,
+      "date": "2026-12-21 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 201,
+      "date": "2026-12-22 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 210,
+      "date": "2026-12-23 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 219,
+      "date": "2026-12-24 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 220,
+      "date": "2026-12-24 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 221,
+      "date": "2026-12-24 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 228,
+      "date": "2026-12-25 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 255,
+      "date": "2026-12-28 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 257,
+      "date": "2026-12-28 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 264,
+      "date": "2026-12-29 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 273,
+      "date": "2026-12-30 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 282,
+      "date": "2026-12-31 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 283,
+      "date": "2026-12-31 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 284,
+      "date": "2026-12-31 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Month",
+      "row": 287,
+      "date": "2026-12-31 00:00:00",
+      "task": "TEST-0006",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 12,
+      "date": "2026-10-01 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 13,
+      "date": "2026-10-01 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 14,
+      "date": "2026-10-01 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 16,
+      "date": "2026-10-01 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 21,
+      "date": "2026-10-02 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 33,
+      "date": "2026-10-03 00:00:00",
+      "task": "TEST-0004",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 48,
+      "date": "2026-10-05 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 50,
+      "date": "2026-10-05 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 57,
+      "date": "2026-10-06 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 66,
+      "date": "2026-10-07 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 75,
+      "date": "2026-10-08 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 76,
+      "date": "2026-10-08 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 77,
+      "date": "2026-10-08 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 84,
+      "date": "2026-10-09 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 97,
+      "date": "2026-10-10 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 111,
+      "date": "2026-10-12 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 113,
+      "date": "2026-10-12 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 120,
+      "date": "2026-10-13 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 129,
+      "date": "2026-10-14 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 138,
+      "date": "2026-10-15 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 139,
+      "date": "2026-10-15 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 140,
+      "date": "2026-10-15 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 147,
+      "date": "2026-10-16 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 174,
+      "date": "2026-10-19 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 176,
+      "date": "2026-10-19 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 183,
+      "date": "2026-10-20 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 187,
+      "date": "2026-10-20 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 192,
+      "date": "2026-10-21 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 201,
+      "date": "2026-10-22 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 202,
+      "date": "2026-10-22 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 203,
+      "date": "2026-10-22 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 210,
+      "date": "2026-10-23 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 237,
+      "date": "2026-10-26 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 239,
+      "date": "2026-10-26 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 246,
+      "date": "2026-10-27 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 255,
+      "date": "2026-10-28 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 264,
+      "date": "2026-10-29 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 265,
+      "date": "2026-10-29 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 266,
+      "date": "2026-10-29 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 273,
+      "date": "2026-10-30 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 287,
+      "date": "2026-10-31 00:00:00",
+      "task": "TEST-0006",
+      "marker": "✓",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 295,
+      "date": "2026-11-01 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 300,
+      "date": "2026-11-02 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 302,
+      "date": "2026-11-02 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 309,
+      "date": "2026-11-03 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 312,
+      "date": "2026-11-03 00:00:00",
+      "task": "TEST-0004",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 318,
+      "date": "2026-11-04 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 327,
+      "date": "2026-11-05 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 328,
+      "date": "2026-11-05 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 329,
+      "date": "2026-11-05 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 336,
+      "date": "2026-11-06 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 363,
+      "date": "2026-11-09 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 365,
+      "date": "2026-11-09 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 372,
+      "date": "2026-11-10 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 376,
+      "date": "2026-11-10 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 381,
+      "date": "2026-11-11 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 390,
+      "date": "2026-11-12 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 391,
+      "date": "2026-11-12 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 392,
+      "date": "2026-11-12 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 399,
+      "date": "2026-11-13 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 426,
+      "date": "2026-11-16 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 428,
+      "date": "2026-11-16 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 435,
+      "date": "2026-11-17 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 444,
+      "date": "2026-11-18 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 453,
+      "date": "2026-11-19 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 454,
+      "date": "2026-11-19 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 455,
+      "date": "2026-11-19 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 462,
+      "date": "2026-11-20 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 466,
+      "date": "2026-11-20 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 489,
+      "date": "2026-11-23 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 491,
+      "date": "2026-11-23 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 498,
+      "date": "2026-11-24 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 507,
+      "date": "2026-11-25 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 516,
+      "date": "2026-11-26 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 517,
+      "date": "2026-11-26 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 518,
+      "date": "2026-11-26 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 525,
+      "date": "2026-11-27 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 552,
+      "date": "2026-11-30 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 554,
+      "date": "2026-11-30 00:00:00",
+      "task": "TEST-0003",
+      "marker": "✓",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 557,
+      "date": "2026-11-30 00:00:00",
+      "task": "TEST-0006",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 561,
+      "date": "2026-12-01 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 565,
+      "date": "2026-12-01 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 570,
+      "date": "2026-12-02 00:00:00",
+      "task": "TEST-0001",
+      "marker": "✓",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 577,
+      "date": "2026-12-02 00:00:00",
+      "task": "TEST-0008",
+      "marker": "✓",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 579,
+      "date": "2026-12-03 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 580,
+      "date": "2026-12-03 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 581,
+      "date": "2026-12-03 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 582,
+      "date": "2026-12-03 00:00:00",
+      "task": "TEST-0004",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 585,
+      "date": "2026-12-03 00:00:00",
+      "task": "TEST-0007",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 588,
+      "date": "2026-12-04 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 615,
+      "date": "2026-12-07 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 617,
+      "date": "2026-12-07 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 624,
+      "date": "2026-12-08 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 633,
+      "date": "2026-12-09 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 642,
+      "date": "2026-12-10 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 643,
+      "date": "2026-12-10 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 644,
+      "date": "2026-12-10 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 646,
+      "date": "2026-12-10 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 651,
+      "date": "2026-12-11 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 678,
+      "date": "2026-12-14 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 680,
+      "date": "2026-12-14 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 687,
+      "date": "2026-12-15 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 696,
+      "date": "2026-12-16 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 705,
+      "date": "2026-12-17 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 706,
+      "date": "2026-12-17 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 707,
+      "date": "2026-12-17 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 714,
+      "date": "2026-12-18 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 736,
+      "date": "2026-12-20 00:00:00",
+      "task": "TEST-0005",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 741,
+      "date": "2026-12-21 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 743,
+      "date": "2026-12-21 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 750,
+      "date": "2026-12-22 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 759,
+      "date": "2026-12-23 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 768,
+      "date": "2026-12-24 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 769,
+      "date": "2026-12-24 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 770,
+      "date": "2026-12-24 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 777,
+      "date": "2026-12-25 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 804,
+      "date": "2026-12-28 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 806,
+      "date": "2026-12-28 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 813,
+      "date": "2026-12-29 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 822,
+      "date": "2026-12-30 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 831,
+      "date": "2026-12-31 00:00:00",
+      "task": "TEST-0001",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 832,
+      "date": "2026-12-31 00:00:00",
+      "task": "TEST-0002",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 833,
+      "date": "2026-12-31 00:00:00",
+      "task": "TEST-0003",
+      "marker": "○",
+      "shift": null
+    },
+    {
+      "sheet": "Quarter",
+      "row": 836,
+      "date": "2026-12-31 00:00:00",
+      "task": "TEST-0006",
+      "marker": "○",
+      "shift": null
+    }
+  ],
+  "layouts": {
+    "Month": "long",
+    "Quarter": "long"
+  }
+}

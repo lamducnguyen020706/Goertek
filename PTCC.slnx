@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PTCC.Core/PTCC.Core.csproj" />
+    <Project Path="src/PTCC.Desktop/PTCC.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PTCC.Checks/PTCC.Checks.csproj" />
+  </Folder>
+</Solution>
