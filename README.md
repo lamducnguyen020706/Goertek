@@ -2,15 +2,15 @@
 
 Ứng dụng WPF cho máy Windows x64 ở đầu chuyền. GTM dùng múi giờ Việt Nam, SQLite để lưu nghiệp vụ, Excel để trao đổi định nghĩa và kết quả, và thư mục cục bộ để lưu tệp nộp. Nhân viên vận hành ứng dụng ngoại tuyến.
 
-**[Tải GTM cho Windows x64](https://github.com/lamducnguyen020706/Goertek/raw/refs/heads/main/downloads/GTM-win-x64.zip)**. Giải nén toàn bộ ZIP rồi mở `GTM/GTM.exe`.
+**[Tải bản demo sẵn dữ liệu](https://github.com/lamducnguyen020706/Goertek/raw/refs/heads/main/downloads/GTM-Demo-win-x64.zip)** · **[Tải GTM cho Windows x64](https://github.com/lamducnguyen020706/Goertek/raw/refs/heads/main/downloads/GTM-win-x64.zip)**. Giải nén toàn bộ ZIP rồi mở `GTM/GTM.exe`.
 
 ## Bắt đầu
 
-1. Giải nén **toàn bộ** ZIP vào thư mục riêng có quyền ghi. Chạy `GTM.exe`. Muốn thử file demo người dùng đã cung cấp, thoát GTM qua **Thoát GTM**, rồi chạy `GTM-DEMO.cmd`. Tiêu đề có chữ DEMO và dữ liệu nằm trong thư mục con `DEMO`.
+1. Giải nén **toàn bộ** ZIP vào thư mục riêng có quyền ghi. Chạy `GTM.exe`. Muốn thử file demo người dùng đã cung cấp, thoát GTM qua **Thoát GTM**, rồi chạy `Start Demo.cmd`. Tiêu đề có chữ DEMO và dữ liệu nằm trong thư mục con `DEMO`.
 2. Trong **Cài đặt → Lịch ca**, tạo PIN quản lý gồm 6–64 chữ số và chọn ngày hiệu lực, giờ bắt đầu ca ngày và ca đêm. Ca đêm thuộc ngày bắt đầu ca. Bản mới mặc định tiếng Việt, giao diện sáng và nhắc lại sau 10 phút.
 3. Thêm mã nhân viên trong **Cài đặt → Nhân viên**. Chọn **Công việc**, mở một dòng và điền người phụ trách, quy tắc lịch, ca, giờ và chính sách tệp. Xem lịch sắp tới, chọn kích hoạt rồi lưu. Excel cần ghi thành công để lịch mới có hiệu lực.
-4. Chọn **Chọn người trực** ở thanh bên. Khi có cảnh báo, nhấn **Xác nhận** cho đúng lượt. Màn hình và loa vẫn báo nếu còn lượt khác cần nhận. Sau một khoảng nhắc, công việc chưa nộp sẽ báo lại.
-5. Mở lượt tại màn hình trực, ô ngày trên dashboard hoặc lịch sử. Kiểm tra **ngày làm việc và ca**, chọn người thực hiện và người nộp, thêm tệp bằng hộp chọn hoặc kéo thả. Chọn **Không phát sinh** và ghi lý do khi đã kiểm tra mà không có dữ liệu. Người làm thay cũng cần ghi lý do. Quy định tệp bắt buộc áp dụng cho cả hai kết quả.
+4. Khi có cảnh báo, nhấn **Xác nhận** cho đúng lượt. GTM ghi nhận hành động tại trạm cùng thời gian. Màn hình và loa vẫn báo nếu còn lượt khác cần nhận. Sau một khoảng nhắc, công việc chưa nộp sẽ báo lại.
+5. Mở lượt tại màn hình trực, ô ngày trên dashboard hoặc lịch sử. Kiểm tra **ngày làm việc và ca**, giữ người được giao hoặc chọn **Người khác thực hiện**, thêm tệp bằng hộp chọn hoặc kéo thả. Chọn **Không phát sinh** và ghi lý do khi đã kiểm tra mà không có dữ liệu. Người làm thay cũng cần ghi lý do. Quy định tệp bắt buộc áp dụng cho cả hai kết quả.
 6. Sau khi GTM ghi nhận nộp thành công cục bộ, có thể đóng Excel để GTM tự đồng bộ. Xem hàng đợi ở cuối cửa sổ hoặc dùng **Cài đặt → Đồng bộ ngay**. Quản lý có thể sửa bản đã nộp, ghi lý do và xem lại các phiên bản tệp trong lịch sử. Nếu Excel và quản lý cùng sửa một định nghĩa, xem **Sửa đổi đang chờ** để hủy yêu cầu cũ rồi sửa lại trên dữ liệu hiện hành.
 7. F11 bật/tắt toàn màn hình. Nút đóng cửa sổ đưa GTM vào khay hệ thống. Nhấp đúp biểu tượng để mở lại. **Thoát GTM** dừng giám sát sau xác nhận. Trong tùy chỉnh có công tắc khởi chạy sau đăng nhập và giữ máy thức khi theo dõi. Giám sát trực tiếp cần máy đang bật và có phiên Windows đã đăng nhập.
 
@@ -44,3 +44,5 @@ python tools/migrate.py demo/original/PTCC_MASTER.xlsx out/migrated-demo
 ```
 
 [Hợp đồng dữ liệu](docs/DATA.md) · [Kiểm thử và nghiệm thu tại trạm](docs/VERIFICATION.md)
+
+Bản cập nhật 0.2 có [hướng dẫn demo](docs/DEMO-QUICKSTART.md), [từ điển chỉ số](docs/ANALYTICS.md) và [báo cáo nghiệm thu còn thiếu](docs/REBUILD-VERIFICATION.md).

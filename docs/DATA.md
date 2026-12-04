@@ -50,3 +50,11 @@ Khi qua kỳ, ứng dụng xét thời điểm cuối ca trên ngày làm việc
 File người dùng cung cấp thuộc bố cục 1.2, có hai bảng dài và các phần slicer. Có 9 mã TEST-0001 đến TEST-0009, tám mã có YES trong nguồn. Bản demo gốc ở `demo/original/PTCC_MASTER.xlsx`. Bản chuyển đổi ở `demo/migrated/GTM_MASTER.xlsx`. Manifest giữ từng ô trạng thái có dữ liệu cùng tên sổ và dòng, kể cả cùng sự kiện xuất hiện trong hai sổ. Tổng cộng 168 dấu từ nguồn. Ca, người nộp và thời điểm không có trong nguồn vẫn để trống. Chế độ DEMO nhập các dấu này vào lịch sử SQLite. Năm mã TSK trong workbook sản xuất ban đầu được dựng từ mô tả trong đặc tả và đều chưa kích hoạt.
 
 `demo/PTCC_TEST_FIXTURE.xlsx` là bộ thử độc lập có hai việc cùng giờ và một việc sau nửa đêm. Trong thư mục thử riêng, tạo ca 08–20 và hai mã DEMO01, DEMO02 trước khi chọn workbook này. Có thể dùng tệp TXT để thử nộp báo cáo không phát sinh, ghi chú người làm thay và đóng/mở Excel để thử đồng bộ.
+
+## Cập nhật 0.2
+
+SQLite user_version tăng từ 1 lên 2, giữ nguyên PIN, lịch sử và tệp nộp. JSON của lượt bổ sung AckMethod (STATION hoặc DECLARED_EMPLOYEE) và FirstAcknowledged. Xác nhận mới qua giao diện là hành động tại trạm, cột Người nhận để trống, thông tin cách ghi nhận nằm trong cột U mới của sổ. Các dấu nhận cũ tiếp tục giữ thông tin có sẵn. Bản sửa Excel chỉ mở rộng bản sao trước thay thế an toàn.
+
+Tasks thêm ba cột tùy chọn V–X cho tên, mô tả và kết quả tiếng Anh. Workbook 21 cột vẫn đọc được; các trường mới được thêm khi có sửa định nghĩa. Bản ghi cũ trong SQLite dùng giá trị trống cho các bản dịch chưa có. Các lượt tương lai bị hủy được giữ trong bảng cancelled ngoài cohort phân tích.
+
+Các cấu hình phân tích được lưu trong settings với tiền tố view:. Thời điểm bắt đầu chờ ghi có trong outbox_age; hàng đợi cũ chưa có thời điểm được hiển thị chưa xác định cho đến khi được ghi nhận lại.

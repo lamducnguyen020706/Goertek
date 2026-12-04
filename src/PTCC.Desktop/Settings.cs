@@ -44,7 +44,22 @@ internal sealed partial class Main
             var src = pick.FileName; var dst = folder.FolderName; MessageBox.Show(this, await Run(() => station.RestoreCopy(src, dst)), "GTM");
         }));
         var prefs = Section("Màn hình và giám sát|界面与监控", L("Nhắc lại sau|提醒间隔") + " " + Option("reminder", "10") + " " + L("phút|分钟"));
-        prefs.Children.Add(Btn("Tùy chỉnh|偏好设置", Preferences));
+        var inline=new StackPanel{Margin=new(0,4,16,4),Width=340};
+        prefs.Children.Add(inline);
+        inline.Children.Add(Text("Ngôn ngữ|Language|语言",14,true));
+        var locale=new ComboBox{ItemsSource=new[]{"Tiếng Việt","English","简体中文"},SelectedIndex=Array.IndexOf(new[]{"vi","en","zh"},Option("locale","vi")),MinHeight=34};
+        inline.Children.Add(locale);
+        inline.Children.Add(Text("Giao diện|Theme|主题",14,true));
+        var appearance=new ComboBox{ItemsSource=new[]{L("Sáng|Light|浅色"),L("Tối|Dark|深色"),"Windows"},SelectedIndex=Array.IndexOf(new[]{"Light","Dark","Windows"},Option("theme","Light")),MinHeight=34};
+        inline.Children.Add(appearance);
+        inline.Children.Add(Text("Nhắc lại sau (phút)|Reminder interval (minutes)|提醒间隔（分钟）",14,true));
+        var interval=new TextBox{Text=Option("reminder","10")};inline.Children.Add(interval);
+        inline.Children.Add(Btn("Áp dụng|Apply|应用",async()=>{
+            if(!await Authorize())return;
+            string language=new[]{"vi","en","zh"}[locale.SelectedIndex],theme=new[]{"Light","Dark","Windows"}[appearance.SelectedIndex],minutes=interval.Text;
+            await Run(()=>{station.Option("reminder",minutes);station.Option("locale",language);station.Option("theme",theme);});await Poll(true);
+        }));
+        prefs.Children.Add(Btn("Giám sát và khởi động|Monitoring and startup|监控与启动", Preferences));
         var light = Section("LTD-1101J · Đèn xoay có còi|LTD-1101J · 声光警示灯", beacon.Connected ? "Mô phỏng đang kết nối.|模拟设备已连接。" : "Chưa cấu hình bộ điều khiển đèn. Loa máy tính có thể báo độc lập.|尚未配置控制器，电脑可独立播放提示音。");
         light.Children.Add(Btn("Thử âm báo|测试声音", () => { sound.Play(); return Task.CompletedTask; }));
         light.Children.Add(Btn(beacon.Connected ? "Ngắt mô phỏng|断开模拟设备" : "Kết nối mô phỏng|连接模拟设备", async () => { if (!await Authorize()) return; string mode = beacon.Connected ? "OFF" : "SIM"; await Run(() => station.Option("usb", mode)); await Poll(true); }));
@@ -77,7 +92,7 @@ internal sealed partial class Main
     async Task Preferences()
     {
         if (!await Authorize()) return; var f = new Form(this, "Tùy chỉnh|偏好设置");
-        var lang = f.Choice("Ngôn ngữ|语言", ["Tiếng Việt", "简体中文"], Option("locale", "vi") == "zh" ? "简体中文" : "Tiếng Việt");
+        var lang = f.Choice("Ngôn ngữ|语言", ["Tiếng Việt", "English", "简体中文"], Option("locale", "vi") == "zh" ? "简体中文" : Option("locale", "vi") == "en" ? "English" : "Tiếng Việt");
         string[] themes = ["Light", "Dark", "Windows"]; var theme = f.Choice("Giao diện|主题", [L("Sáng|浅色"), L("Tối|深色"), "Windows"]); theme.SelectedIndex = Array.IndexOf(themes, Option("theme", "Light"));
         var reminder = f.Input("Nhắc lại sau (phút)|提醒间隔（分钟）", Option("reminder", "10"));
         var idle = f.Input("Về màn hình trực sau (phút, 0 = tắt)|自动返回值班页（分钟，0 关闭）", Option("idle", "0"));
@@ -86,17 +101,18 @@ internal sealed partial class Main
         CheckBox Check(string label, string key, string def) { var c = new CheckBox { Content = L(label), IsChecked = Option(key, def) == "ON", Margin = new(2, 8, 2, 4) }; f.Fields.Children.Add(c); return c; }
         var sound = Check("Bật âm báo|启用声音", "audio", "ON"); var awake = Check("Giữ máy thức khi theo dõi|监控时保持唤醒", "awake", "OFF");
         var startup = Check("Chạy sau khi đăng nhập Windows|登录 Windows 后启动", "startup", "OFF"); var large = Check("Chữ lớn|大字号", "large", "OFF"); large.IsChecked = Option("size", "") == "large";
+        if(station.IsDemo){startup.IsEnabled=false;startup.IsChecked=false;startup.ToolTip=L("Chỉ cấu hình khởi động ở workspace sản xuất.|Configure startup in the production workspace.|请在生产工作区设置启动选项。");}
         f.Label("GTM cần máy đang chạy và đã đăng nhập.|GTM 需要电脑开机并已登录。");
         if (await f.ShowSave(async () =>
         {
-            string r = reminder.Text, langCode = lang.SelectedIndex == 1 ? "zh" : "vi", themeCode = themes[theme.SelectedIndex], audio = sound.IsChecked == true ? "ON" : "OFF", power = awake.IsChecked == true ? "ON" : "OFF", start = startup.IsChecked == true ? "ON" : "OFF", size = large.IsChecked == true ? "large" : "standard";
+            string r = reminder.Text, langCode = new[] { "vi", "en", "zh" }[lang.SelectedIndex], themeCode = themes[theme.SelectedIndex], audio = sound.IsChecked == true ? "ON" : "OFF", power = awake.IsChecked == true ? "ON" : "OFF", start = startup.IsChecked == true ? "ON" : "OFF", size = large.IsChecked == true ? "large" : "standard";
             if (!int.TryParse(idle.Text, out var minutes) || minutes < 0 || minutes > 1440 || !int.TryParse(keep.Text, out var days) || days is < 1 or > 3650) throw new ArgumentException(L("Kiểm tra khoảng thời gian.|请检查时间范围。"));
             string density = compact.SelectedIndex == 1 ? "compact" : "regular";
             await Run(() =>
             {
                 station.Option("reminder", r); station.Retention(days); station.Option("idle", minutes.ToString()); station.Option("density", density); station.Option("locale", langCode); station.Option("theme", themeCode); station.Option("audio", audio); station.Option("awake", power); station.Option("size", size);
-                using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
-                if (start == "ON") key.SetValue("GTM", "\"" + Environment.ProcessPath + "\""); else key.DeleteValue("GTM", false); station.Option("startup", start);
+                if(!station.IsDemo){using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+                if (start == "ON") key.SetValue("GTM", "\"" + Environment.ProcessPath + "\""); else key.DeleteValue("GTM", false); station.Option("startup", start);}
             });
         })) await Poll(true);
     }

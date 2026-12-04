@@ -21,14 +21,14 @@ internal sealed partial class Main : Window
     readonly DockPanel shell = new(), side = new();
     readonly Grid content = new();
     Snapshot? state; DateTimeOffset lastInput = DateTimeOffset.UtcNow; int page; bool closing, refreshing, fullscreen, modal; string visualSignature = "";
-    string filter = "", scope = "week", shift = "", metric = "", who = "", employeeFilter = "";
+    string filter = "", scope = "week", shift = "", metric = "", employeeFilter = "";
     DateOnly anchor; Slot? next; DateTimeOffset lastPoll, lastSound;
     (DateOnly, string)? lastShift;
-    readonly string[] titles = ["Trực đầu chuyền|产线值班", "Dashboard|看板", "Công việc|任务", "Lịch sử|历史", "Cài đặt|设置"];
+    readonly string[] titles = ["Trực đầu chuyền|Station watch|产线值守", "Tổng quan|Overview|总览", "Tiến độ công việc|Task schedule|任务进度", "Quản lý công việc|Task management|任务管理", "Lịch sử thực hiện|Execution history|执行记录", "Cài đặt|Settings|设置"];
     public Main(Station s)
     {
         station = s; Title = "GTM · Goertek Task Management"; Width = 1280; Height = 800; MinWidth = 760; MinHeight = 480;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen; Content = shell;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen; Content = shell; SetResourceReference(BackgroundProperty, "Canvas"); SetResourceReference(ForegroundProperty, "Ink"); UseLayoutRounding = true; SnapsToDevicePixels = true;
         anchor = DateOnly.FromDateTime(s.LocalNow);
         side.SetResourceReference(BackgroundProperty, "Side"); side.Children.Add(nav); DockPanel.SetDock(side, Dock.Left); shell.Children.Add(side);
         var right = new DockPanel { Margin = new(22, 14, 22, 16) }; shell.Children.Add(right);
@@ -60,9 +60,9 @@ internal sealed partial class Main : Window
     string Countdown(TimeSpan t) => t <= TimeSpan.Zero ? L("Đến giờ|已到时间") : $"{(int)t.TotalHours:00}:{t.Minutes:00}:{t.Seconds:00}";
     void ShowWindow() { Show(); WindowState = WindowState.Normal; Activate(); }
     void Full() { fullscreen = !fullscreen; WindowStyle = fullscreen ? WindowStyle.None : WindowStyle.SingleBorderWindow; WindowState = fullscreen ? WindowState.Maximized : WindowState.Normal; side.Visibility = fullscreen ? Visibility.Collapsed : Visibility.Visible; }
-    string L(string s) { var a = s.Split('|'); return Option("locale", "vi") == "zh" ? a[^1] : a[0]; }
+    string L(string s) => Words.Get(s, Option("locale", "vi"));
     string Option(string k, string fallback) => state?.Options.GetValueOrDefault(k) is { Length: > 0 } v ? v : fallback;
-    string JobName(Job j) => Option("locale", "vi") == "zh" && j.Chinese != "" ? j.Chinese : j.Name;
+    string JobName(Job j) => Option("locale", "vi") == "en" && j.English != "" ? j.English : Option("locale", "vi") == "zh" && j.Chinese != "" ? j.Chinese : j.Name;
     string Shift(string s) => s == "DAY" ? L("Ca ngày|白班") : L("Ca đêm|夜班");
     async Task<T> Run<T>(Func<T> f) { await gate.WaitAsync(); try { return await Task.Run(f); } finally { gate.Release(); } }
     async Task Run(Action f) => await Run(() => { f(); return true; });
@@ -81,14 +81,14 @@ internal sealed partial class Main : Window
                     new[] { "locale", "theme", "audio", "usb", "reminder", "size", "density", "awake", "startup", "idle", "retention" }.ToDictionary(k => k, k => station.Get(k)), station.QueuedSlots());
             });
             var old = state; state = snap; var current = Current();
-            if (lastShift != current && lastShift != null) who = "";
+
             if (old == null && current is { } initial) { anchor = initial.Item1; shift = initial.Item2; }
             lastShift = current;
             beacon.Connect(Option("usb", "") == "SIM");
             SetThreadExecutionState(Option("awake", "OFF") == "ON" ? 0x80000001u : 0x80000000u);
             status.Text = $"Excel · {(snap.Error != "" ? L("Lỗi / chờ thử lại|错误 / 待重试") : snap.Pending > 0 ? L("Chờ đồng bộ|等待同步") : L("Đã đồng bộ|已同步"))}   {snap.Pending}       LTD-1101J · {(beacon.Connected ? L("Mô phỏng|模拟") : L("Chưa kết nối|未连接"))}"; status.ToolTip = snap.Error;
-            var signature = string.Join(",", snap.Slots.Select(s => $"{s.Id}{Mark(s)}{s.Submission?.Revision}{s.Job.Name}{s.Job.Owner}")) + "|" + who + "|" + current + "|" + snap.Pending + "|" + snap.Error;
-            if (!modal && (force || old == null || visualSignature != signature)) { visualSignature = signature; Render(); }
+            var signature = string.Join(",", snap.Slots.Select(s => $"{s.Id}{Mark(s)}{s.Submission?.Revision}{s.Job.Name}{s.Job.Owner}")) + "|" + current + "|" + snap.Pending + "|" + snap.Error;
+            if (!modal && (force || old == null || page == 0 && visualSignature != signature)) { visualSignature = signature; Render(); }
         }
         catch (Exception e) { status.Text = L("Lỗi dữ liệu|数据错误") + " · " + e.Message; }
         finally { refreshing = false; }
@@ -133,48 +133,61 @@ internal sealed partial class Main : Window
     }
     void Render()
     {
-        if (state == null) return; Theme(); nav.Children.Clear(); body.Children.Clear(); search = null;
-        nav.Children.Add(Text("GTM", 34, true)); nav.Children.Add(Text("Goertek Task Management", 13)); nav.Children.Add(new Border { Height = 25 });
-        for (int i = 0; i < 5; i++) { int idx = i; var b = Btn(titles[i], () => Go(idx)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.FontWeight = idx == page ? FontWeights.Bold : FontWeights.Normal; if (idx == page) { b.SetResourceReference(BackgroundProperty, "Ink"); b.SetResourceReference(ForegroundProperty, "Panel"); } nav.Children.Add(b); }
-        nav.Children.Add(new Border { Height = 22 }); nav.Children.Add(Btn((who == "" ? L("Chọn người trực|选择操作员") : who), Switch));
+        if (state == null) return; ((ScrollViewer)content.Children[0]).VerticalScrollBarVisibility = page == 2 ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto; Theme(); nav.Children.Clear(); body.Children.Clear(); search = null;
+        nav.Children.Add(Text("GTM", 34, true)); nav.Children.Add(Text("Goertek Task Management", 13)); if (station.IsDemo) { nav.Children.Add(Text("DEMO", 16, true)); nav.Children.Add(Btn("Thử nghiệm|Scenarios|演示场景", DemoMenu)); }
+        nav.Children.Add(new Border { Height = 25 });
+        for (int i = 0; i < 6; i++) { int idx = i; var b = Btn(titles[i], () => Go(idx)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.FontWeight = idx == page ? FontWeights.Bold : FontWeights.Normal; if (idx == page) { b.SetResourceReference(BackgroundProperty, "Ink"); b.SetResourceReference(ForegroundProperty, "Panel"); } nav.Children.Add(b); }
         nav.Children.Add(Btn("Toàn màn hình · F11|全屏 · F11", () => { Full(); return Task.CompletedTask; }));
         nav.Children.Add(Btn("Thoát GTM|退出 GTM", Exit));
-        body.Children.Add(Text(titles[page], 28, true)); if (page == 0) Watch(); if (page == 1) Dashboard(); if (page == 2) TasksPage(); if (page == 3) History(); if (page == 4) Settings();
+        body.Children.Add(Text(titles[page], 28, true)); if (page == 0) Watch(); if (page == 1) Overview(); if (page == 2) Dashboard(); if (page == 3) TasksPage(); if (page == 4) History(); if (page == 5) Settings();
     }
     async Task Exit()
     {
         if (MessageBox.Show(this, L("Dừng theo dõi và thoát GTM?|停止监控并退出 GTM？"), "GTM", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
         timer.Stop(); closing = true; await gate.WaitAsync(); beacon.Connect(false); tray.Dispose(); sound.Stop(); sound.Dispose(); station.Dispose(); Application.Current.Shutdown();
     }
-    async Task Switch()
-    {
-        var f = new Form(this, "Người trực|操作员"); var box = f.Choice("Mã nhân viên|员工编号", state!.People.Where(p => p.Active).Select(p => p.Code), who);
-        await f.ShowSave(() => { if (box.Text == "") throw new ArgumentException("employee"); who = box.Text; return Task.CompletedTask; }); Render();
-    }
+    string appliedTheme = "";
     void Theme()
     {
         var theme = Option("theme", "Light");
         bool dark = theme == "Dark" || theme == "Windows" && (int?)Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) == 0;
-        var colors = dark ? new[] { "#10151E", "#141C29", "#1B2534", "#E8EDF5", "#A7B5C8", "#53C5C5" } : new[] { "#F1F3F6", "#E7EBF1", "#FFFFFF", "#172338", "#536176", "#087F83" };
-        var keys = new[] { "Canvas", "Side", "Panel", "Ink", "Muted", "Accent" };
-        for (int i = 0; i < keys.Length; i++) Application.Current.Resources[keys[i]] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colors[i]));
-        FontSize = Option("size", "") == "large" ? 18 : 15; body.LayoutTransform = Option("size", "") == "large" ? new ScaleTransform(1.12, 1.12) : Transform.Identity;
+        string selectedTheme = dark ? "Dark" : "Light";
+        if (appliedTheme != selectedTheme)
+        {
+            var palette = new ResourceDictionary { Source = new Uri("/GTM;component/Themes/" + selectedTheme + ".xaml", UriKind.Relative) };
+            foreach (var key in palette.Keys) Application.Current.Resources[key] = palette[key];
+            appliedTheme = selectedTheme;
+        }
+        FontSize = Option("size", "") == "large" ? 18 : 15; Application.Current.Resources["BodySize"] = FontSize;
     }
     void Watch()
     {
         var now = station.LocalNow; var current = Current(); var slots = state!.Slots; var header = new StackPanel();
-        header.Children.Add(Text(now.ToString("dddd, dd/MM/yyyy", CultureInfo.GetCultureInfo(Option("locale", "vi") == "vi" ? "vi-VN" : "zh-CN")), 18));
+        header.Children.Add(Text(now.ToString("dddd, dd/MM/yyyy", CultureInfo.GetCultureInfo(Option("locale", "vi") == "en" ? "en-US" : Option("locale", "vi") == "vi" ? "vi-VN" : "zh-CN")), 18));
         clock.Text = now.ToString("HH:mm:ss"); clock.FontSize = fullscreen ? 78 : 52; clock.FontWeight = FontWeights.Light; Detach(clock); header.Children.Add(clock);
         if (current is { } c) { var p = state.Plans.Last(x => x.Effective <= c.Item1); var (a, b) = ShiftCalendar.Window(state.Plans, c.Item1, c.Item2); header.Children.Add(Text($"{Shift(c.Item2)}   ·   {c.Item1:dd/MM/yyyy}    {a:HH:mm}–{b:HH:mm}")); }
-        body.Children.Add(Card(header));
+        var watchGrid = new Grid { Margin = new(0, 10, 0, 8) };
+        watchGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5, GridUnitType.Star) });
+        watchGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(7, GridUnitType.Star) });
+        var clockCard = Card(header); clockCard.Margin = new(0, 0, 16, 0); watchGrid.Children.Add(clockCard);
+        body.Children.Add(watchGrid);
         next = slots.Where(s => s.Scheduled > now && s.Submission == null).MinBy(s => s.Scheduled);
         var primary = new StackPanel(); primary.Children.Add(Text("Công việc tiếp theo|下一项任务", 14));
         if (next is { } n)
         {
             primary.Children.Add(Text(JobName(n.Job), 26, true)); primary.Children.Add(Text($"{n.Job.Owner}   ·   {n.Scheduled:dd/MM HH:mm}")); Detach(countdown); countdown.FontSize = 28; countdown.Text = Countdown(n.Scheduled - now); primary.Children.Add(countdown);
         }
-        else if (!slots.Any(s => s.Submission == null)) { primary.Children.Add(Text(slots.Count == 0 ? "Chưa có lịch đang hoạt động|尚无有效排程" : "Đã hoàn thành công việc trong lịch|计划任务已全部完成", 22, true)); primary.Children.Add(Btn("Quản lý công việc|管理任务", () => Go(2))); }
-        body.Children.Add(Card(primary));
+        else if (!slots.Any(s => s.Submission == null)) { primary.Children.Add(Text(slots.Count == 0 ? "Chưa có lịch đang hoạt động|尚无有效排程" : "Đã hoàn thành công việc trong lịch|计划任务已全部完成", 22, true)); primary.Children.Add(Btn("Quản lý công việc|管理任务", () => Go(3))); }
+        var nextCard = Card(primary); Grid.SetColumn(nextCard, 1); watchGrid.Children.Add(nextCard);
+        watchGrid.SizeChanged += (_, _) =>
+        {
+            bool narrow = watchGrid.ActualWidth < 680;
+            if (narrow && watchGrid.RowDefinitions.Count == 0) { watchGrid.RowDefinitions.Add(new RowDefinition()); watchGrid.RowDefinitions.Add(new RowDefinition()); }
+            Grid.SetColumn(nextCard, narrow ? 0 : 1); Grid.SetRow(nextCard, narrow ? 1 : 0);
+            Grid.SetColumnSpan(clockCard, narrow ? 2 : 1); Grid.SetColumnSpan(nextCard, narrow ? 2 : 1);
+        };
+        var shiftWork = slots.Where(s => s.Date == current?.Item1 && s.Shift == current?.Item2).ToList();
+        body.Children.Add(Text($"{L("Ca hiện tại|Current shift|当前班次")} · {shiftWork.Count(s => s.Submission != null)}/{shiftWork.Count} {L("đã nộp|submitted|已提交")}", 15, true));
         foreach (var group in new[] { (L("Cần xác nhận|待确认"), slots.Where(s => s.Attention(station.Now))), (L("Đã nhận · Chờ nộp|已确认 · 待提交"), slots.Where(s => s.Submission == null && s.Acknowledged != null && !s.Attention(station.Now))), (L("Lịch còn lại trong ca|本班剩余任务"), slots.Where(s => s.Scheduled > now && s.Date == current?.Item1 && s.Shift == current?.Item2)) })
         {
             var list = group.Item2.OrderBy(s => s.Scheduled).ToList(); if (list.Count == 0) continue;
@@ -182,7 +195,7 @@ internal sealed partial class Main : Window
             foreach (var s in list)
             {
                 var bar = Bar(body); bar.Children.Add(Btn($"{s.Scheduled:dd/MM HH:mm}   {JobName(s.Job)}   ·   {s.Job.Owner}", () => Inspect(s)));
-                if (s.Attention(station.Now)) bar.Children.Add(Btn("Xác nhận|确认", async () => { if (who == "") await Switch(); if (who != "") { await Run(() => station.Acknowledge(s.Id, who)); await Poll(true); } }));
+                if (s.Attention(station.Now)) bar.Children.Add(Btn("Xác nhận|确认", async () => { await Run(() => station.Acknowledge(s.Id)); await Poll(true); }));
             }
         }
     }

@@ -1,10 +1,47 @@
-<Application x:Class="Gtm.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Application x:Class="Gtm.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:System="clr-namespace:System;assembly=System.Runtime">
 <Application.Resources>
 <SolidColorBrush x:Key="Canvas" Color="#F1F3F6"/><SolidColorBrush x:Key="Side" Color="#E7EBF1"/>
 <SolidColorBrush x:Key="Panel" Color="White"/><SolidColorBrush x:Key="Ink" Color="#172338"/>
 <SolidColorBrush x:Key="Muted" Color="#536176"/><SolidColorBrush x:Key="Accent" Color="#087F83"/>
+<System:Double x:Key="BodySize">15</System:Double>
+<Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
+<Style TargetType="Label"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
+<Style TargetType="TextBox">
+ <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Panel}"/>
+ <Setter Property="FontSize" Value="{DynamicResource BodySize}"/><Setter Property="Padding" Value="10,8"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+ <Border x:Name="InputBorder" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+ <ScrollViewer x:Name="PART_ContentHost"/></Border>
+ <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="InputBorder" Property="BorderBrush" Value="{DynamicResource Focus}"/></Trigger>
+ <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers>
+ </ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="PasswordBox">
+ <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Panel}"/>
+ <Setter Property="FontSize" Value="{DynamicResource BodySize}"/><Setter Property="Padding" Value="10,8"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="PasswordBox">
+ <Border x:Name="InputBorder" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+ <ScrollViewer x:Name="PART_ContentHost"/></Border>
+ <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="InputBorder" Property="BorderBrush" Value="{DynamicResource Focus}"/></Trigger>
+ <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers>
+ </ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="ComboBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/><Setter Property="Background" Value="{DynamicResource Panel}"/></Style>
+<Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/><Setter Property="Background" Value="{DynamicResource Panel}"/></Style>
+<Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
+<Style TargetType="ListBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/><Setter Property="Background" Value="{DynamicResource Panel}"/></Style>
+<Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
+<Style TargetType="Expander"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
+<Style TargetType="ToolTip"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/><Setter Property="Background" Value="{DynamicResource Panel}"/></Style>
+<Style TargetType="DatePicker"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
+<Style TargetType="Calendar"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/><Setter Property="Background" Value="{DynamicResource Panel}"/></Style>
+<Style TargetType="MenuItem"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
 <Style TargetType="Window"><Setter Property="Background" Value="{DynamicResource Canvas}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontFamily" Value="Segoe UI, Microsoft YaHei UI"/><Setter Property="FontSize" Value="15"/></Style>
-<Style TargetType="Button"><Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="2,3"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="bg" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Side}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="bg" Property="BorderThickness" Value="2"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="Button"><Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="2,3"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="bg" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Border}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="bg" Property="BorderThickness" Value="2"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 <Style TargetType="DataGrid"><Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="RowBackground" Value="{DynamicResource Panel}"/><Setter Property="AlternatingRowBackground" Value="{DynamicResource Canvas}"/><Setter Property="HeadersVisibility" Value="Column"/><Setter Property="RowHeight" Value="36"/><Setter Property="GridLinesVisibility" Value="None"/><Setter Property="BorderThickness" Value="0"/><Setter Property="IsReadOnly" Value="True"/><Setter Property="CanUserAddRows" Value="False"/><Setter Property="EnableColumnVirtualization" Value="True"/></Style>
 <Style TargetType="DataGridColumnHeader"><Setter Property="Padding" Value="8,9"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Side}"/></Style>
+<Style TargetType="TabControl"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
+<Style TargetType="TabItem"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
+<Style TargetType="ToggleButton"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
+<Style TargetType="CalendarDayButton"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
+<Style TargetType="CalendarButton"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
+<Style TargetType="ContextMenu"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="FontSize" Value="{DynamicResource BodySize}"/></Style>
 </Application.Resources></Application>

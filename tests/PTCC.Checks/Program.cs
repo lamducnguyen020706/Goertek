@@ -92,42 +92,77 @@ using (var s = new Station(root, clock))
 }
 var transitionPlans = new List<Plan> { new(march.AddDays(-30), new(8, 0), new(20, 0)), new(march.AddDays(1), new(7, 30), new(19, 30)) };
 Check(ShiftCalendar.Window(transitionPlans, march, "NIGHT").End == ShiftCalendar.Window(transitionPlans, march.AddDays(1), "DAY").Start, "shift plan transition without gap");
-void Inject(string sql){
-    using var c=new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder{DataSource=Path.Combine(root,"data","PTCC.sqlite"),Pooling=false}.ToString());c.Open();
-    using var cmd=c.CreateCommand();cmd.CommandText=sql;cmd.ExecuteNonQuery();
+void Inject(string sql)
+{
+    using var c = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = Path.Combine(root, "data", "PTCC.sqlite"), Pooling = false }.ToString()); c.Open();
+    using var cmd = c.CreateCommand(); cmd.CommandText = sql; cmd.ExecuteNonQuery();
 }
-using(var s=new Station(root,clock)){
+using (var s = new Station(root, clock))
+{
     s.Unlock(pin);
-    int revisions=s.Revisions(id).Count;
+    int revisions = s.Revisions(id).Count;
     Inject("CREATE TRIGGER fail_commit BEFORE INSERT ON reports BEGIN SELECT RAISE(ABORT,'test failure'); END;");
-    Reject(()=>s.Submit(id,Guid.NewGuid().ToString(),"COMPLETED",a,a,"Kiểm thử",[attachment],"test"),"abort transaction after file finalization");
-    Check(s.Revisions(id).Count==revisions && !Directory.Exists(Path.Combine(root,"attachments","DEMO-1","2026-03-31","NIGHT",id,"v3")),"aborted revision remains recoverable and uncommitted");
+    Reject(() => s.Submit(id, Guid.NewGuid().ToString(), "COMPLETED", a, a, "Kiểm thử", [attachment], "test"), "abort transaction after file finalization");
+    Check(s.Revisions(id).Count == revisions && !Directory.Exists(Path.Combine(root, "attachments", "DEMO-1", "2026-03-31", "NIGHT", id, "v3")), "aborted revision remains recoverable and uncommitted");
     Inject("DROP TRIGGER fail_commit");
-    s.Submit(id,Guid.NewGuid().ToString(),"COMPLETED",a,a,"Kiểm thử",[attachment],"test");
+    s.Submit(id, Guid.NewGuid().ToString(), "COMPLETED", a, a, "Kiểm thử", [attachment], "test");
     Inject("CREATE TRIGGER fail_ack BEFORE DELETE ON outbox BEGIN SELECT RAISE(ABORT,'test failure'); END;");
-    Check(!s.Sync() && s.Waiting(id),"fail outbox acknowledgement after replacement");
-    Inject("DROP TRIGGER fail_ack");Check(s.Sync()&&!s.Waiting(id)&&s.Revisions(id).Count==revisions+1,"safe workbook replay after partial success");
-    s.AttachmentRoot("attachments/Line1");Reject(()=>s.AttachmentRoot("../outside"),"prevent attachment escape");
-    s.Submit(id,Guid.NewGuid().ToString(),"COMPLETED",a,a,"Chuyển nơi lưu",[attachment],"test");
-    Check(s.Revisions(id)[0].Attachments[0].Path.Contains("Line1")&&s.Sync(),"alternate relative store");
+    Check(!s.Sync() && s.Waiting(id), "fail outbox acknowledgement after replacement");
+    Inject("DROP TRIGGER fail_ack"); Check(s.Sync() && !s.Waiting(id) && s.Revisions(id).Count == revisions + 1, "safe workbook replay after partial success");
+    s.AttachmentRoot("attachments/Line1"); Reject(() => s.AttachmentRoot("../outside"), "prevent attachment escape");
+    s.Submit(id, Guid.NewGuid().ToString(), "COMPLETED", a, a, "Chuyển nơi lưu", [attachment], "test");
+    Check(s.Revisions(id)[0].Attachments[0].Path.Contains("Line1") && s.Sync(), "alternate relative store");
 }
-using(var s=new Station(root,clock)){
-    var job=s.Jobs().Single(j=>j.Id=="TSK-0003");
-    s.Unlock(pin);s.Propose(job with{Note="quản lý sửa"},job);
-    using(var external=SpreadsheetDocument.Open(path,true)){
-        var sheet=external.WorkbookPart!.WorksheetParts.Single(p=>p.TableDefinitionParts.Any(t=>t.Table!.Name=="tblTasks")).Worksheet!;
-        var row=sheet.Descendants<Row>().Single(r=>r.Elements<Cell>().Any(c=>c.InnerText==job.Id));
-        var target=row.Elements<Cell>().Single(c=>c.CellReference!.Value!.StartsWith("B"));
-        target.RemoveAllChildren();target.DataType=CellValues.InlineString;target.InlineString=new InlineString(new Text("Tên Excel bên ngoài"));
+using (var s = new Station(root, clock))
+{
+    var job = s.Jobs().Single(j => j.Id == "TSK-0003");
+    s.Unlock(pin); s.Propose(job with { Note = "quản lý sửa" }, job);
+    using (var external = SpreadsheetDocument.Open(path, true))
+    {
+        var sheet = external.WorkbookPart!.WorksheetParts.Single(p => p.TableDefinitionParts.Any(t => t.Table!.Name == "tblTasks")).Worksheet!;
+        var row = sheet.Descendants<Row>().Single(r => r.Elements<Cell>().Any(c => c.InnerText == job.Id));
+        var target = row.Elements<Cell>().Single(c => c.CellReference!.Value!.StartsWith("B"));
+        target.RemoveAllChildren(); target.DataType = CellValues.InlineString; target.InlineString = new InlineString(new Text("Tên Excel bên ngoài"));
         sheet.Save();
     }
-    Check(!s.Sync()&&s.PendingEdits().Contains(job.Id),"concurrent external task edit blocks stale manager change");
-    s.CancelEdit(job.Id);Check(s.Sync()&&s.Jobs().Single(j=>j.Id==job.Id).Name=="Tên Excel bên ngoài","reload external edit without overwrite");
-    using var package=SpreadsheetDocument.Open(path,false);
-    Check(package.WorkbookPart!.WorksheetParts.All(p=>p.Worksheet!.SheetViews!=null && p.TableDefinitionParts.Single().Table!.AutoFilter!=null),"preserve freeze views and filters");
-    Check(package.WorkbookPart.WorksheetParts.Count(p=>p.WorksheetCommentsPart!=null)==2 && package.WorkbookPart.WorksheetParts.Any(p=>p.Worksheet!.Descendants<DataValidation>().Any()),"preserve comments and native validations");
+    Check(!s.Sync() && s.PendingEdits().Contains(job.Id), "concurrent external task edit blocks stale manager change");
+    s.CancelEdit(job.Id); Check(s.Sync() && s.Jobs().Single(j => j.Id == job.Id).Name == "Tên Excel bên ngoài", "reload external edit without overwrite");
+    using var package = SpreadsheetDocument.Open(path, false);
+    Check(package.WorkbookPart!.WorksheetParts.All(p => p.Worksheet!.SheetViews != null && p.TableDefinitionParts.Single().Table!.AutoFilter != null), "preserve freeze views and filters");
+    Check(package.WorkbookPart.WorksheetParts.Count(p => p.WorksheetCommentsPart != null) == 2 && package.WorkbookPart.WorksheetParts.Any(p => p.Worksheet!.Descendants<DataValidation>().Any()), "preserve comments and native validations");
+}
+using (var s = new Station(root, clock))
+{
+    var future = s.Slots(march, march.AddMonths(3)).First(r => r.Submission == null && r.Scheduled <= s.LocalNow);
+    s.Acknowledge(future.Id);
+    Check(s.Slot(future.Id).Ack == "" && s.Slot(future.Id).AckMethod == "STATION", "station acknowledgement has no fabricated employee");
+    var rows = s.Analysis(march, march.AddMonths(3)); var m = Analytics.Calculate(rows, s.Now).ToDictionary(v => v.Code);
+    Check(m["completion"].Numerator + m["pending"].Numerator == m["started"].Numerator, "analytics completion denominator reconciles");
+    Check(m["planned"].Numerator == rows.Count && m["submitted"].Records.Distinct().Count() == m["submitted"].Numerator, "analytical cohort counts occurrences once");
+    Check(Analytics.Calculate([], s.Now).First().Percent == null, "empty cohort has unavailable percentage");
+    var corrected = rows.Single(r => r.Slot.Id == id); Check(corrected.FirstSubmit == s.Revisions(id).Min(r => r.Submitted), "analytics retains first submission timestamp");
+}
+var productionFingerprint=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(root,"data","PTCC.sqlite"))));
+var demoRoot = root + "-demo"; Directory.CreateDirectory(Path.Combine(demoRoot, "data")); File.Copy(Path.Combine(repo, "assets/PTCC_MASTER.xlsx"), Path.Combine(demoRoot, "data/GTM_MASTER.xlsx"));
+var demoClock = new DemoClock();
+using (var demo = new Station(demoRoot, demoClock))
+{
+    demo.EnableDemo(); demo.InitializeDemo(demoClock);
+    Check(demo.Jobs().Count(j => j.Id.StartsWith("DEMO")) >= 13, "demo configured tasks");
+    var slots = demo.Slots(DateOnly.MinValue, DateOnly.MaxValue);
+    Check(slots.Count(s => s.Submission != null) > 100 && slots.Any(s => s.Scheduled > demo.LocalNow), "demo history and upcoming work");
+    var count = slots.Count; demo.InitializeDemo(demoClock); Check(count == demo.Slots(DateOnly.MinValue, DateOnly.MaxValue).Count, "demo initialization idempotent");
+    demo.PauseDemoWriter(true); Check(!demo.Sync(), "demo writer pause"); demo.PauseDemoWriter(false); Check(demo.Sync(), "demo writer resumes");
+    Check(slots.Where(s => s.Submission != null).SelectMany(s => s.Submission!.Attachments).All(f => File.Exists(Path.Combine(demoRoot, f.Path))), "demo historical attachments exist");
+}
+Check(productionFingerprint==Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(root,"data","PTCC.sqlite")))),"production database unaffected by demo");
+var movedDemo=demoRoot+" moved 中文";Directory.Move(demoRoot,movedDemo);
+using(var moved=new Station(movedDemo,demoClock)){
+    moved.EnableDemo();moved.InitializeDemo(demoClock);
+    Check(moved.Slots(DateOnly.MinValue,DateOnly.MaxValue).Where(s=>s.Submission!=null).SelectMany(s=>s.Submission!.Attachments).All(f=>File.Exists(Path.Combine(movedDemo,f.Path))),"demo move and restart keeps referenced files");
 }
 var beacon = new SimulatedBeacon(); beacon.Connect(true); await beacon.DemandAsync(true, default); Check(beacon.On, "simulated demand"); beacon.Connect(false); Check(!beacon.On, "disconnect clears demand");
+AnalyticalChecks.Run(Check);
 Console.WriteLine($"{checks} checks completed.");
 if (args.Contains("--soak")) Soak.Run(root, clock, march);
 sealed class Clock : TimeProvider { public DateTimeOffset At; public override DateTimeOffset GetUtcNow() => At; }

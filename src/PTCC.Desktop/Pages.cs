@@ -25,6 +25,10 @@ internal sealed partial class Main
             .Select(j => new { j.Id, Title = JobName(j), j.Owner, Shift = j.Shifts, j.Time, Status = j.Active == "YES" ? L("Đang hoạt động|已启用") : L("Chưa kích hoạt|未启用"), Job = j }).ToList();
         var bar = Bar(body); Search(bar, Fill); bar.Children.Add(Btn("+  Thêm công việc|+  新建任务", () => Editor(null)));
         async Task EditSelected() { if (grid.SelectedItem is { } item) await Editor((Job)item.GetType().GetProperty("Job")!.GetValue(item)!); }
+        bar.Children.Add(Btn("Nhân bản|Duplicate|复制任务", async () =>
+        {
+            if (grid.SelectedItem is { } item) await Editor((Job)item.GetType().GetProperty("Job")!.GetValue(item)!, true);
+        }));
         bar.Children.Add(Btn("Sửa công việc|编辑任务", EditSelected)); grid.MouseDoubleClick += async (_, _) => { try { await EditSelected(); } catch (Exception e) { Error(e); } };
         bar.Children.Add(Btn("Lưu trữ công việc|归档任务", async () =>
         {
@@ -69,7 +73,7 @@ internal sealed partial class Main
         {
             var table = new DataTable(); foreach (var col in grid.Columns.ToList()) grid.Columns.Remove(col);
             string[] fixedHeaders = [L("Công việc|任务"), L("Người phụ trách|负责人"), L("Ca|班次"), L("Giờ|时间")];
-            int colIndex = 0; foreach (var label in fixedHeaders.Concat(days.Select(d => (d == anchor ? "▸ " : "") + d.ToString("ddd\ndd/MM", System.Globalization.CultureInfo.GetCultureInfo(Option("locale", "vi") == "vi" ? "vi-VN" : "zh-CN")))))
+            int colIndex = 0; foreach (var label in fixedHeaders.Concat(days.Select(d => (d == anchor ? "▸ " : "") + d.ToString("ddd\ndd/MM", System.Globalization.CultureInfo.GetCultureInfo(Option("locale", "vi") == "en" ? "en-US" : Option("locale", "vi") == "vi" ? "vi-VN" : "zh-CN")))))
             {
                 string key = "C" + colIndex++; table.Columns.Add(key); Col(grid, label, key);
             }
@@ -114,15 +118,16 @@ internal sealed partial class Main
         string[] shifts = ["", "DAY", "NIGHT"]; Selector(bar, "Lọc ca|筛选班次", [L("Mọi ca|全部班次"), Shift("DAY"), Shift("NIGHT")], Array.IndexOf(shifts, shift), i => { shift = shifts[i]; fill(); });
         var employees = state!.People.Select(p => p.Code).Prepend("").ToArray(); Selector(bar, "Nhân viên|员工", employees.Select(e => e == "" ? L("Mọi nhân viên|全部员工") : e).ToArray(), Array.IndexOf(employees, employeeFilter), i => { employeeFilter = employees[i]; fill(); });
     }
-    string resultFilter = ""; bool lateOnly;
+    string resultFilter = ""; bool lateOnly; int syncFilter;
     void History()
     {
         var grid = GridView(); Col(grid, "Ngày làm việc|工作日", "Date"); Col(grid, "Ca|班次", "Shift"); Col(grid, "Công việc|任务", "Title"); Col(grid, "Giờ hẹn|计划时间", "At"); Col(grid, "Người thực hiện|执行人", "Performer"); Col(grid, "Người nộp|提交人", "Submitter"); Col(grid, "Kết quả|结果", "Outcome"); Col(grid, "Ghi chú|备注", "Note");
-        void Fill() => grid.ItemsSource = state!.Slots.Where(s => s.Scheduled <= station.LocalNow && (historyFrom == null || s.Date >= historyFrom) && (historyTo == null || s.Date <= historyTo) && (shift == "" || s.Shift == shift) && (resultFilter == "" || s.Submission?.Outcome == resultFilter) && (!lateOnly || s.Deadline is { } due && s.Submission is { } r && Calendar.Local(r.Submitted) > due) && (employeeFilter == "" || employeeFilter == s.Job.Owner || employeeFilter == s.Submission?.Performer || employeeFilter == s.Submission?.Submitter) &&
+        void Fill() => grid.ItemsSource = state!.Slots.Where(s => s.Scheduled <= station.LocalNow && (syncFilter == 0 || state!.Waiting.Contains(s.Id) == (syncFilter == 1)) && (historyFrom == null || s.Date >= historyFrom) && (historyTo == null || s.Date <= historyTo) && (shift == "" || s.Shift == shift) && (resultFilter == "" || s.Submission?.Outcome == resultFilter) && (!lateOnly || s.Deadline is { } due && s.Submission is { } r && Calendar.Local(r.Submitted) > due) && (employeeFilter == "" || employeeFilter == s.Job.Owner || employeeFilter == s.Submission?.Performer || employeeFilter == s.Submission?.Submitter) &&
             ($"{JobName(s.Job)} {s.Job.Id} {s.Job.Owner} {s.Submission?.Note} {s.Submission?.Performer} {s.Submission?.Submitter}").Contains(filter, StringComparison.OrdinalIgnoreCase)).OrderByDescending(s => s.Scheduled)
             .Select(s => new { s.Id, Date = s.Date.ToString("dd/MM/yyyy"), Shift = Shift(s.Shift), Title = JobName(s.Job), At = s.Scheduled.ToString("dd/MM HH:mm"), Performer = s.Submission?.Performer, Submitter = s.Submission?.Submitter, Outcome = s.Submission == null ? L("Chưa nộp|未提交") : Outcome(s.Submission.Outcome), Note = s.Submission?.Note }).ToList();
         var bar = Bar(body); Search(bar, Fill); CommonFilters(bar, Fill);
         foreach (var from in new[] { true, false }) { var date = new DatePicker { ToolTip = L(from ? "Từ ngày|开始日期" : "Đến ngày|结束日期"), SelectedDate = (from ? historyFrom : historyTo)?.ToDateTime(TimeOnly.MinValue) }; date.SelectedDateChanged += (_, _) => { DateOnly? d = date.SelectedDate is { } x ? DateOnly.FromDateTime(x) : null; if (from) historyFrom = d; else historyTo = d; Fill(); }; bar.Children.Add(date); }
+        Selector(bar, "Excel", new[] { L("Tất cả|All|全部"), L("Chờ ghi Excel|Excel pending|等待写入 Excel"), L("Đã ghi Excel|Excel synchronized|Excel 已同步") }, syncFilter, i => { syncFilter = i; Fill(); });
         string[] results = ["", "COMPLETED", "NO_DATA"]; Selector(bar, "Kết quả|结果", [L("Mọi kết quả|全部结果"), Outcome("COMPLETED"), Outcome("NO_DATA")], Array.IndexOf(results, resultFilter), i => { resultFilter = results[i]; Fill(); });
         var late = new CheckBox { Content = L("Nộp muộn|逾期提交"), IsChecked = lateOnly, Margin = new(4) }; late.Click += (_, _) => { lateOnly = late.IsChecked == true; Fill(); }; bar.Children.Add(late); Fill(); body.Children.Add(grid);
         body.Children.Add(Btn("Dấu trạng thái từ sổ cũ|旧表状态记录", async () =>

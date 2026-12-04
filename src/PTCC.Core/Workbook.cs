@@ -7,7 +7,7 @@ namespace Ptcc;
 internal sealed class Book : IDisposable
 {
     readonly SpreadsheetDocument doc;
-    internal static readonly string[] TaskHeaders = "Mã công việc|Tên công việc|Mô tả|Bộ phận phụ trách|Người phụ trách|Chu kỳ|Quy tắc lập lịch|Giờ thông báo|Hạn hoàn thành|Kết quả cần có|Bắt buộc nộp tệp|Định dạng tệp|Mức ưu tiên|Kích hoạt|Ghi chú|Ca áp dụng|Tên công việc (Trung)|Mô tả (Trung)|Kết quả cần có (Trung)|Nhắc lại sau (phút)|Độ lệch ngày hạn".Split('|');
+    internal static readonly string[] TaskHeaders = "Mã công việc|Tên công việc|Mô tả|Bộ phận phụ trách|Người phụ trách|Chu kỳ|Quy tắc lập lịch|Giờ thông báo|Hạn hoàn thành|Kết quả cần có|Bắt buộc nộp tệp|Định dạng tệp|Mức ưu tiên|Kích hoạt|Ghi chú|Ca áp dụng|Tên công việc (Trung)|Mô tả (Trung)|Kết quả cần có (Trung)|Nhắc lại sau (phút)|Độ lệch ngày hạn|Tên công việc (Anh)|Mô tả (Anh)|Kết quả cần có (Anh)".Split('|');
     internal static readonly string[] RegHeaders = "Mã lượt|Ngày làm việc|Ca|Bắt đầu ca|Kết thúc ca|Mã công việc|Tên công việc|Người phụ trách được giao|Thời gian theo lịch|Hạn hoàn thành|Trạng thái|Kết quả|Người nhận|Thời điểm nhận|Người thực hiện|Người nộp|Thời điểm nộp|Ghi chú thực hiện|Tệp đã nộp|Phiên bản nộp".Split('|');
     public Book(string path, bool edit = false) { doc = SpreadsheetDocument.Open(path, edit); }
     WorksheetPart Sheet(string name)
@@ -32,11 +32,13 @@ internal sealed class Book : IDisposable
     }
     public List<Job> Jobs()
     {
-        var p = Sheet("Tasks"); var map = Columns(p, 1, TaskHeaders); var result = new List<Job>();
+        var p = Sheet("Tasks"); var map = Columns(p, 1, TaskHeaders[..21]);
+        foreach (var cell in p.Worksheet!.Descendants<Row>().First().Elements<Cell>()) if (Value(cell) != "") map[Value(cell)] = Col(cell);
+        var result = new List<Job>();
         foreach (var r in p.Worksheet!.Descendants<Row>().Where(r => r.RowIndex!.Value > 1))
         {
             var cells = r.Elements<Cell>().ToDictionary(Col);
-            var f = TaskHeaders.Select(h => Value(cells.GetValueOrDefault(map[h]))).ToArray();
+            var f = TaskHeaders.Select(h => map.TryGetValue(h, out var column) ? Value(cells.GetValueOrDefault(column)) : "").ToArray();
             if (f[0] == "") continue;
             foreach (int i in new[] { 7, 8 }) if (double.TryParse(f[i], NumberStyles.Float, CultureInfo.InvariantCulture, out var serial)) f[i] = TimeOnly.FromDateTime(DateTime.FromOADate(serial)).ToString("HH:mm:ss").Replace(":00:00", ":00");
             for (int i = 7; i <= 8; i++) if (f[i].Length == 8 && f[i].EndsWith(":00")) f[i] = f[i][..5];
@@ -92,15 +94,25 @@ internal sealed class Book : IDisposable
         var jobs = Jobs(); var current = jobs.SingleOrDefault(j => j.Id == edit.Proposed.Id);
         if (current == edit.Proposed) return;
         if (current != edit.Original) throw new InvalidDataException("conflict");
-        var p = Sheet("Tasks"); var map = Columns(p, 1, TaskHeaders); var data = p.Worksheet!.GetFirstChild<SheetData>()!;
+        var p = Sheet("Tasks");
+        var header = p.Worksheet!.GetFirstChild<SheetData>()!.Elements<Row>().First();
+        var taskTable = p.TableDefinitionParts.Single(t => t.Table!.Name == "tblTasks").Table!;
+        for (int i = 21; i < TaskHeaders.Length; i++)
+        {
+            if (!header.Elements<Cell>().Any(c => Value(c) == TaskHeaders[i])) Put(header, i, TaskHeaders[i]);
+            if (!taskTable.TableColumns!.Elements<TableColumn>().Any(c => c.Name == TaskHeaders[i])) taskTable.TableColumns.Append(new TableColumn { Id = (uint)(i + 1), Name = TaskHeaders[i] });
+        }
+        taskTable.TableColumns!.Count = (uint)TaskHeaders.Length;
+        var map = Columns(p, 1, TaskHeaders); var data = p.Worksheet!.GetFirstChild<SheetData>()!;
         var row = data.Elements<Row>().FirstOrDefault(r => Value(r.Elements<Cell>().FirstOrDefault(c => Col(c) == map[TaskHeaders[0]])) == edit.Proposed.Id)
             ?? RowAt(data, 1 + data.Elements<Row>().Max(r => r.RowIndex!.Value));
         var f = edit.Proposed.Fields();
-        for (int i = 0; i < f.Length; i++){
-            object value=f[i];
-            if(i is 7 or 8 && f[i]!="")value=Calendar.Clock(f[i]);
-            if(i is 19 or 20 && int.TryParse(f[i],out var number))value=number;
-            Put(row,map[TaskHeaders[i]],value);
+        for (int i = 0; i < f.Length; i++)
+        {
+            object value = f[i];
+            if (i is 7 or 8 && f[i] != "") value = Calendar.Clock(f[i]);
+            if (i is 19 or 20 && int.TryParse(f[i], out var number)) value = number;
+            Put(row, map[TaskHeaders[i]], value);
         }
         Resize(p, "Tasks", 1, data.Elements<Row>().Max(r => r.RowIndex!.Value), f.Length);
     }
@@ -109,7 +121,16 @@ internal sealed class Book : IDisposable
         var current = Jobs().SingleOrDefault(j => j.Id == original.Id);
         if (current == null) return;
         if (current != original) throw new InvalidDataException("conflict");
-        var p = Sheet("Tasks"); var map = Columns(p, 1, TaskHeaders); var data = p.Worksheet!.GetFirstChild<SheetData>()!;
+        var p = Sheet("Tasks");
+        var header = p.Worksheet!.GetFirstChild<SheetData>()!.Elements<Row>().First();
+        var taskTable = p.TableDefinitionParts.Single(t => t.Table!.Name == "tblTasks").Table!;
+        for (int i = 21; i < TaskHeaders.Length; i++)
+        {
+            if (!header.Elements<Cell>().Any(c => Value(c) == TaskHeaders[i])) Put(header, i, TaskHeaders[i]);
+            if (!taskTable.TableColumns!.Elements<TableColumn>().Any(c => c.Name == TaskHeaders[i])) taskTable.TableColumns.Append(new TableColumn { Id = (uint)(i + 1), Name = TaskHeaders[i] });
+        }
+        taskTable.TableColumns!.Count = (uint)TaskHeaders.Length;
+        var map = Columns(p, 1, TaskHeaders); var data = p.Worksheet!.GetFirstChild<SheetData>()!;
         var row = data.Elements<Row>().Single(r => Value(r.Elements<Cell>().FirstOrDefault(c => Col(c) == map[TaskHeaders[0]])) == original.Id);
         row.Remove(); Resize(p, "Tasks", 1, data.Elements<Row>().Max(r => r.RowIndex!.Value), TaskHeaders.Length);
     }
@@ -142,7 +163,14 @@ internal sealed class Book : IDisposable
             if (!keyed.TryGetValue(s.Id, out var row)) row = RowAt(data, ++last);
             for (int i = 0; i < fields.Length; i++) Put(row, map[RegHeaders[i]], fields[i]);
         }
-        Resize(p, name, 4, last, RegHeaders.Length);
+        var head = RowAt(data, 4); Put(head, 20, "Cách ghi nhận người nhận");
+        var table = p.TableDefinitionParts.Single(t => t.Table!.Name == "tbl" + name).Table!;
+        if (!table.TableColumns!.Elements<TableColumn>().Any(c => c.Name == "Cách ghi nhận người nhận"))
+        {
+            table.TableColumns.Append(new TableColumn { Id = 21, Name = "Cách ghi nhận người nhận" }); table.TableColumns.Count = 21;
+        }
+        foreach (var s in slots) { var row = data.Elements<Row>().Single(r => r.Elements<Cell>().Any(c => Col(c) == map[RegHeaders[0]] && Value(c) == s.Id)); Put(row, 20, s.AckMethod); }
+        Resize(p, name, 4, last, RegHeaders.Length + 1);
     }
     public void Verify(string name, List<Slot> slots)
     {
@@ -184,6 +212,7 @@ public sealed partial class Station
     }
     public bool Sync()
     {
+        if (IsDemo && Get("demoPause") == "1") { SyncMessage = "DEMO · Excel paused"; return false; }
         string path = WorkbookPath; string? temp = null;
         try
         {

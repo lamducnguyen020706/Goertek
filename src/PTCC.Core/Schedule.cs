@@ -21,10 +21,10 @@ public sealed record Plan(DateOnly Effective, TimeOnly Day, TimeOnly Night)
 public sealed record Job(string Id, string Name, string Description = "", string Department = "", string Owner = "",
  string Cycle = "", string Rule = "", string Time = "", string Due = "", string Output = "", string Files = "", string Extensions = "",
  string Priority = "", string Active = "NO", string Note = "", string Shifts = "", string Chinese = "", string ChineseDescription = "",
- string ChineseOutput = "", string Reminder = "", string Offset = "")
+ string ChineseOutput = "", string Reminder = "", string Offset = "", string English = "", string EnglishDescription = "", string EnglishOutput = "")
 {
-    public string[] Fields() => [Id, Name, Description, Department, Owner, Cycle, Rule, Time, Due, Output, Files, Extensions, Priority, Active, Note, Shifts, Chinese, ChineseDescription, ChineseOutput, Reminder, Offset];
-    public static Job From(string[] a) => new(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13], a[14], a[15], a[16], a[17], a[18], a[19], a[20]);
+    public string[] Fields() => [Id, Name, Description, Department, Owner, Cycle, Rule, Time, Due, Output, Files, Extensions, Priority, Active, Note, Shifts, Chinese, ChineseDescription, ChineseOutput, Reminder, Offset, English, EnglishDescription, EnglishOutput];
+    public static Job From(string[] a) => new(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13], a[14], a[15], a[16], a[17], a[18], a[19], a[20], a.ElementAtOrDefault(21) ?? "", a.ElementAtOrDefault(22) ?? "", a.ElementAtOrDefault(23) ?? "");
     public void Validate(Plan plan, Func<string, bool> employee)
     {
         if (!Regex.IsMatch(Id, @"^[A-Za-z0-9_-]{1,64}$") || string.IsNullOrWhiteSpace(Name)) throw new ArgumentException("name");

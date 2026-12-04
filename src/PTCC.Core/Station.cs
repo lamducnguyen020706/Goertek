@@ -10,7 +10,7 @@ public sealed record FileItem(string Name, string Path, long Size, string Sha256
 public sealed record Report(int Revision, string Attempt, string Outcome, string Performer, string Submitter, string Note,
     DateTimeOffset Submitted, List<FileItem> Attachments, string Reason);
 public sealed record Slot(string Id, DateOnly Date, string Shift, Job Job, Plan Plan, DateTime Start, DateTime End,
-    DateTime Scheduled, DateTime? Deadline, string Ack = "", DateTimeOffset? Acknowledged = null, DateTimeOffset? RemindAt = null, Report? Submission = null)
+    DateTime Scheduled, DateTime? Deadline, string Ack = "", DateTimeOffset? Acknowledged = null, DateTimeOffset? RemindAt = null, Report? Submission = null, string AckMethod = "", DateTimeOffset? FirstAcknowledged = null)
 {
     public bool Attention(DateTimeOffset now) => Submission == null && Scheduled <= Calendar.Local(now) && (Acknowledged == null || RemindAt <= now);
     public bool Late(DateTimeOffset now) => Deadline is { } due && Submission == null && due < Calendar.Local(now);
@@ -35,7 +35,7 @@ public sealed partial class Station : IDisposable
         db.Open();
         Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;");
         var version = Rows("PRAGMA user_version").Single()[0];
-        if (version != "0" && version != "1") throw new InvalidDataException("schema");
+        if (version != "0" && version != "1" && version != "2") throw new InvalidDataException("schema");
         Exec("""
         BEGIN IMMEDIATE;
         CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY,v TEXT NOT NULL);
@@ -46,10 +46,13 @@ public sealed partial class Station : IDisposable
         CREATE TABLE IF NOT EXISTS slots(k TEXT PRIMARY KEY,task TEXT,day TEXT,shift TEXT,v TEXT,UNIQUE(task,day,shift));
         CREATE INDEX IF NOT EXISTS slots_day ON slots(day);
         CREATE TABLE IF NOT EXISTS tombstones(k TEXT PRIMARY KEY,stamp TEXT);
+        CREATE TABLE IF NOT EXISTS cancelled(k TEXT PRIMARY KEY,stamp TEXT,v TEXT);
         CREATE TABLE IF NOT EXISTS reports(slot TEXT,revision INTEGER,attempt TEXT UNIQUE,v TEXT,PRIMARY KEY(slot,revision));
         CREATE TABLE IF NOT EXISTS acknowledgements(slot TEXT,stamp TEXT,employee TEXT);
         CREATE TABLE IF NOT EXISTS outbox(k TEXT PRIMARY KEY,kind TEXT,v TEXT);
-        PRAGMA user_version=1;
+        CREATE TABLE IF NOT EXISTS outbox_age(k TEXT PRIMARY KEY,stamp TEXT);
+        CREATE TRIGGER IF NOT EXISTS forget_outbox_age AFTER DELETE ON outbox BEGIN DELETE FROM outbox_age WHERE k=OLD.k; END;
+        PRAGMA user_version=2;
         COMMIT;
         """);
         RecoverFiles();
@@ -130,19 +133,27 @@ public sealed partial class Station : IDisposable
     }
     public List<Job> Jobs() => Rows("SELECT v FROM jobs ORDER BY rowid").Select(r => Read<Job>(r[0])).ToList();
     void Version(string kind, string key, string value) => Exec("INSERT INTO versions(kind,k,stamp,v) VALUES($p0,$p1,$p2,$p3)", kind, key, Now.ToString("O"), value);
+    void Queue(string id,string kind,string value){
+        Exec("INSERT INTO outbox VALUES($p0,$p1,$p2) ON CONFLICT(k) DO UPDATE SET kind=excluded.kind,v=excluded.v",id,kind,value);
+        Exec("INSERT OR IGNORE INTO outbox_age VALUES($p0,$p1)",id,Now.ToString("O"));
+    }
+    public (int Count,DateTimeOffset? Oldest) OutboxStatus(){
+        var age=Rows("SELECT MIN(stamp) FROM outbox_age").Single()[0];
+        return(Pending,DateTimeOffset.TryParse(age,out var t)?t:null);
+    }
     public int Pending => int.Parse(Rows("SELECT count(*) FROM outbox")[0][0]);
     public void Propose(Job j, Job? original)
     {
         Guard(); if (Plans().Count == 0 && j.Active == "YES") throw new ArgumentException("plan");
         foreach (var p in Plans().DefaultIfEmpty(new(DateOnly.FromDateTime(LocalNow), new(8, 0), new(20, 0)))) j.Validate(p, Active);
         if (Rows("SELECT k FROM tombstones WHERE k=$p0", j.Id).Count != 0 || Jobs().SingleOrDefault(x => x.Id == j.Id) != original || Rows("SELECT k FROM outbox WHERE k=$p0", "task:" + j.Id).Count != 0) throw new InvalidOperationException("conflict");
-        Exec("INSERT INTO outbox VALUES($p0,'task',$p1)", "task:" + j.Id, Json(new Edit(original, j)));
+        Queue("task:"+j.Id,"task",Json(new Edit(original,j)));
     }
     public void Archive(Job job)
     {
         Guard();
         if (Jobs().SingleOrDefault(j => j.Id == job.Id) != job || Rows("SELECT k FROM outbox WHERE k=$p0", "task:" + job.Id).Count != 0) throw new InvalidOperationException("conflict");
-        Exec("INSERT INTO outbox VALUES($p0,'archive',$p1)", "task:" + job.Id, Json(job));
+        Queue("task:"+job.Id,"archive",Json(job));
     }
     public List<string> PendingEdits() => Rows("SELECT k FROM outbox WHERE kind IN ('task','archive') ORDER BY rowid").Select(row => row[0][5..]).ToList();
     public void CancelEdit(string id) { Guard(); Exec("DELETE FROM outbox WHERE k=$p0 AND kind IN ('task','archive')", "task:" + id); }
@@ -153,7 +164,7 @@ public sealed partial class Station : IDisposable
     void Save(Slot s)
     {
         Exec("INSERT INTO slots VALUES($p0,$p1,$p2,$p3,$p4) ON CONFLICT(k) DO UPDATE SET v=excluded.v", s.Id, s.Job.Id, Day(s.Date), s.Shift, Json(s));
-        Exec("INSERT OR REPLACE INTO outbox VALUES($p0,'slot','')", s.Id);
+        Queue(s.Id,"slot","");
     }
     public void Generate(DateOnly from, DateOnly to)
     {
@@ -188,7 +199,8 @@ public sealed partial class Station : IDisposable
             }
             foreach (var s in existing.Values.Where(s => s.Scheduled > LocalNow && s.Acknowledged == null && s.Submission == null))
             {
-                Exec("DELETE FROM slots WHERE k=$p0", s.Id); Exec("INSERT OR REPLACE INTO outbox VALUES($p0,'slot','')", s.Id);
+                Exec("INSERT OR REPLACE INTO cancelled VALUES($p0,$p1,$p2)", s.Id, Now.ToString("O"), Json(s));
+                Exec("DELETE FROM slots WHERE k=$p0", s.Id); Queue(s.Id,"slot","");
             }
         });
     }
@@ -201,15 +213,15 @@ public sealed partial class Station : IDisposable
         Generate(from, quarter.AddMonths(3).AddDays(7));
         Set("checkpoint", Day(today)); Set("dirty", "0");
     }
-    public void Acknowledge(string id, string employee)
+    public void Acknowledge(string id, string employee = "")
     {
-        if (!Active(employee)) throw new ArgumentException("employee");
+        if (employee != "" && !Active(employee)) throw new ArgumentException("employee");
         var s = Slot(id); if (!s.Attention(Now)) return;
         var now = Now; var minutes = int.Parse(s.Job.Reminder == "" ? Get("reminder", "10") : s.Job.Reminder);
         Atomic(() =>
         {
             Exec("INSERT INTO acknowledgements VALUES($p0,$p1,$p2)", id, now.ToString("O"), employee);
-            Save(s with { Ack = employee, Acknowledged = now, RemindAt = now.AddMinutes(minutes) });
+            Save(s with { Ack = employee, AckMethod = employee == "" ? "STATION" : "DECLARED_EMPLOYEE", FirstAcknowledged = s.FirstAcknowledged ?? s.Acknowledged ?? now, Acknowledged = now, RemindAt = now.AddMinutes(minutes) });
         });
     }
     public void Submit(string id, string attempt, string outcome, string performer, string submitter, string note, IReadOnlyList<string> files, string reason = "")
@@ -272,9 +284,9 @@ public sealed partial class Station : IDisposable
         var roots = Rows("SELECT v FROM settings WHERE k LIKE 'fileRoot:%'").Select(r => r[0]).Append("attachments").Distinct();
         foreach (var folder in roots)
         {
-            var root = Path.GetFullPath(Path.Combine(Root,folder));
-            var baseDir=Path.Combine(Root,"attachments");
-            if(root!=baseDir&&!root.StartsWith(baseDir+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("files");
+            var root = Path.GetFullPath(Path.Combine(Root, folder));
+            var baseDir = Path.Combine(Root, "attachments");
+            if (root != baseDir && !root.StartsWith(baseDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("files");
             if (!Directory.Exists(root)) continue;
             var orphan = new List<string>(Directory.GetDirectories(root, ".stage-*"));
             foreach (var dir in Directory.EnumerateDirectories(root, "v*", SearchOption.AllDirectories))
