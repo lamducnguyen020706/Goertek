@@ -2,6 +2,8 @@
 
 Ứng dụng WPF cho máy Windows x64 ở đầu chuyền. GTM dùng múi giờ Việt Nam, SQLite để lưu nghiệp vụ, Excel để trao đổi định nghĩa và kết quả, và thư mục cục bộ để lưu tệp nộp. Nhân viên vận hành ứng dụng ngoại tuyến.
 
+**[Tải GTM cho Windows x64](https://github.com/lamducnguyen020706/Goertek/raw/refs/heads/main/downloads/GTM-win-x64.zip)**. Giải nén toàn bộ ZIP rồi mở `GTM/GTM.exe`.
+
 ## Bắt đầu
 
 1. Giải nén **toàn bộ** ZIP vào thư mục riêng có quyền ghi. Chạy `GTM.exe`. Muốn thử file demo người dùng đã cung cấp, thoát GTM qua **Thoát GTM**, rồi chạy `GTM-DEMO.cmd`. Tiêu đề có chữ DEMO và dữ liệu nằm trong thư mục con `DEMO`.
