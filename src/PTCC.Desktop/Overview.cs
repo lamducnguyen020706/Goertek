@@ -82,7 +82,8 @@ internal sealed partial class Main
         "started" => "Đã đến giờ|Started obligations|已到期任务",
         "submitted" => "Đã nộp|Submitted|已提交",
         "period" => "Tiến độ cả kỳ|Period completion|期间完成率",
-        "attention" => "Cần nhận|Awaiting acknowledgement|待确认",
+        "attention" => "Chờ nộp|Awaiting submission|待提交",
+        "compliance" => "Tuân thủ hạn nộp|Deadline compliance|截止达标率",
         "upcoming" => "Sắp tới|Upcoming|即将开始",
         "late" => "Nộp muộn|Late submissions|逾期提交",
         "nodata" => "Không phát sinh|No applicable records|无相关记录",
@@ -112,7 +113,7 @@ internal sealed partial class Main
         }
         overviewPanel.Children.Add(cards);
         var timing = Bar(overviewPanel);
-        foreach (bool acknowledgement in new[] { true, false })
+        foreach (bool acknowledgement in new[] { false })
         {
             var durations = Analytics.Duration(analysisRows, acknowledgement);
             var ids = analysisRows.Where(row =>

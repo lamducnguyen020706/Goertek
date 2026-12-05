@@ -195,20 +195,25 @@ internal sealed class Book : IDisposable
 }
 public sealed partial class Station
 {
-    public string WorkbookPath => Get("external", Path.Combine(Root, "data", "GTM_MASTER.xlsx"));
-    public void ChooseWorkbook(string path) { Guard(); using (var b = new Book(path)) _ = b.Jobs(); if (Pending > 0) throw new InvalidOperationException("pending"); Set("external", Path.GetFullPath(path)); Set("fingerprint", ""); }
+    string LocalWorkbook => Path.Combine(Root, "data", "GTM_MASTER.xlsx");
+    public string WorkbookPath => IsDemo ? LocalWorkbook : Get("external", LocalWorkbook);
+    public void ChooseWorkbook(string path) { Guard(); if (IsDemo) throw new InvalidOperationException("demo"); using (var b = new Book(path)) _ = b.Jobs(); if (Pending > 0) throw new InvalidOperationException("pending"); Set("external", Path.GetFullPath(path)); Set("fingerprint", ""); }
     static string Fingerprint(string path) { using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read); return Convert.ToHexString(SHA256.HashData(f)); }
     (DateOnly Start, DateOnly End) Period(string name, DateOnly? old)
     {
         var today = DateOnly.FromDateTime(LocalNow);
         var start = new DateOnly(today.Year, name == "Month" ? today.Month : 1 + 3 * ((today.Month - 1) / 3), 1);
         var months = name == "Month" ? 1 : 3;
-        var boundary = start.AddDays(-1);
-        var cutoff = PlanOn(boundary) is null ? start.ToDateTime(TimeOnly.MinValue) : ShiftCalendar.Window(Plans(), boundary, "NIGHT").End;
-        cutoff = Slots(boundary, boundary).Select(s => s.End).Append(cutoff).Max();
+        var cutoff = RegisterCutoff(start);
         if (LocalNow < cutoff) start = start.AddMonths(-months);
         if (old > start) start = old.Value;
         return (start, start.AddMonths(months).AddDays(-1));
+    }
+    public DateTime RegisterCutoff(DateOnly start)
+    {
+        var boundary = start.AddDays(-1);
+        var cutoff = PlanOn(boundary) is null ? start.ToDateTime(TimeOnly.MinValue) : ShiftCalendar.Window(Plans(), boundary, "NIGHT").End;
+        return Slots(boundary, boundary).Select(s => s.End).Append(cutoff).Max();
     }
     public bool Sync()
     {
@@ -266,7 +271,7 @@ public sealed partial class Station
                 }
                 foreach (var deleted in before.Values) { Exec("DELETE FROM jobs WHERE k=$p0", deleted.Id); Version("archive", deleted.Id, Json(deleted)); Exec("INSERT OR IGNORE INTO tombstones VALUES($p0,$p1)", deleted.Id, Now.ToString("O")); Set("dirty", "1"); }
                 foreach (var row in work) Exec("DELETE FROM outbox WHERE k=$p0", row[0]);
-                Set("fingerprint", Fingerprint(path));
+                Set("fingerprint", Fingerprint(path)); Set("lastSync", Now.ToString("O"));
             }); SyncMessage = ""; return true;
         }
         catch (Exception e) { if (SyncMessage != e.Message) Diagnostic("Excel", e.Message); SyncMessage = e.Message; return false; }

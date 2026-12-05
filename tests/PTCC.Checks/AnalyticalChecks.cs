@@ -13,7 +13,7 @@ internal static class AnalyticalChecks
         var rows = new[] { Row(1, 30), Row(2, 90, outcome: "NO_DATA", performer: "B"), Row(3, null), Row(4, 20, false), Row(5, null, false) };
         var m = Analytics.Calculate(rows, now).ToDictionary(x => x.Code);
         check(m["completion"].Numerator == 3 && m["completion"].Denominator == 5, "fixture completion 3/5");
-        check(m["ontime"].Numerator == 1 && m["ontime"].Denominator == 3, "fixture compliance 1/3 includes unsubmitted deadline");
+        check(m["compliance"].Numerator == 1 && m["compliance"].Denominator == 3 && m["ontime"].Denominator == 2 && m["ontime"].Numerator == 1, "fixture compliance 1/3 includes unsubmitted deadline");
         check(m["pending"].Numerator == 2 && m["overdue"].Numerator == 1, "fixture pending versus overdue");
         check(m["nodata"].Numerator == 1 && m["nodata"].Denominator == 3 && m["substitute"].Numerator == 1, "fixture outcomes and substitution");
         check(m["late"].Numerator == 1 && m["late"].Records.SequenceEqual(new[] { "2" }), "fixture late drill-down");

@@ -90,7 +90,7 @@ internal sealed partial class Main
         Selector(bar, "Tuần trong tháng|月内周", Enumerable.Range(0, weekCount).Select(i => $"W{i + 1}  {monday.AddDays(7 * i):dd/MM}–{monday.AddDays(7 * i + 6):dd/MM}").ToArray(), (anchor.DayNumber - monday.DayNumber) / 7, i => { anchor = monday.AddDays(i * 7 + 3); scope = "week"; Render(); });
         Selector(bar, "Thứ|星期", new[] { L("Mọi thứ|全部星期") }.Concat(Calendar.Weekdays).ToArray(), weekday + 1, i => { weekday = i - 1; Render(); });
         var current = state!.Slots.Where(s => s.Date == anchor && (shift == "" || s.Shift == shift)).ToList();
-        var tiles = Bar(body); foreach (var (key, label) in new[] { ("", "Tổng|全部"), ("done", "Đã nộp|已提交"), ("attention", "Cần nhận|待确认"), ("ack", "Đã nhận|已确认"), ("late", "Quá hạn|逾期"), ("future", "Sắp tới|待执行"), ("sync", "Chờ Excel|待同步") })
+        var tiles = Bar(body); foreach (var (key, label) in new[] { ("", "Tổng|全部"), ("done", "Đã nộp|已提交"), ("attention", "Chờ nộp|Awaiting submission|待提交"), ("late", "Quá hạn|逾期"), ("future", "Sắp tới|待执行"), ("sync", "Chờ Excel|待同步") })
         {
             var b = Btn($"{L(label)}  {current.Count(s => Match(s, key))}", () => { metric = key; Render(); return Task.CompletedTask; }); if (metric == key) b.FontWeight = FontWeights.Bold; tiles.Children.Add(b);
         }
@@ -137,7 +137,7 @@ internal sealed partial class Main
         }
         grid.PreviewMouseLeftButtonUp += async (_, e) => { if (e.OriginalSource is not DependencyObject o || AncestorCell(o) == null) return; try { await InspectCell(); } catch (Exception ex) { Error(ex); } };
         grid.PreviewKeyDown += async (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; try { await InspectCell(); } catch (Exception ex) { Error(ex); } } };
-        body.Children.Add(grid); body.Children.Add(empty); body.Children.Add(Text("○ Theo lịch    ● Cần nhận    ◐ Đã nhận    ✓ Đã nộp    ! Quá hạn|○ 已计划    ● 待确认    ◐ 已确认    ✓ 已提交    ! 逾期", 14));
+        body.Children.Add(grid); body.Children.Add(empty); body.Children.Add(Text("○ Theo lịch    ● Chờ nộp    ✓ Đã nộp    ! Quá hạn|○ 已计划    ● 待提交    ✓ 已提交    ! 逾期", 14));
     }
     static DataGridCell? AncestorCell(DependencyObject? item)
     {

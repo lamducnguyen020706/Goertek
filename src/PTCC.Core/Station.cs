@@ -12,7 +12,7 @@ public sealed record Report(int Revision, string Attempt, string Outcome, string
 public sealed record Slot(string Id, DateOnly Date, string Shift, Job Job, Plan Plan, DateTime Start, DateTime End,
     DateTime Scheduled, DateTime? Deadline, string Ack = "", DateTimeOffset? Acknowledged = null, DateTimeOffset? RemindAt = null, Report? Submission = null, string AckMethod = "", DateTimeOffset? FirstAcknowledged = null)
 {
-    public bool Attention(DateTimeOffset now) => Submission == null && Scheduled <= Calendar.Local(now) && (Acknowledged == null || RemindAt <= now);
+    public bool Attention(DateTimeOffset now) => Submission == null && Scheduled <= Calendar.Local(now);
     public bool Late(DateTimeOffset now) => Deadline is { } due && Submission == null && due < Calendar.Local(now);
 }
 public sealed record Edit(Job? Original, Job Proposed);
@@ -80,7 +80,8 @@ public sealed partial class Station : IDisposable
     {
         Guard();
         if (key == "reminder" && (!int.TryParse(value, out var n) || n < 1 || n > 10080)) throw new ArgumentException("reminder");
-        if (key is not ("reminder" or "theme" or "locale" or "usb" or "audio" or "density" or "size" or "awake" or "startup" or "idle")) throw new ArgumentException("option");
+        if (key == "advance" && (!int.TryParse(value, out var minutes) || minutes < 0 || minutes > 1440)) throw new ArgumentException("time");
+        if (key is not ("advance" or "reminder" or "theme" or "locale" or "usb" or "audio" or "density" or "size" or "awake" or "startup" or "idle")) throw new ArgumentException("option");
         Set(key, value);
     }
     public void Guard() { if (!Admin) throw new UnauthorizedAccessException("pin"); }
@@ -235,7 +236,7 @@ public sealed partial class Station : IDisposable
         if (s.Scheduled > LocalNow) throw new ArgumentException("future");
         if (!Active(performer) || !Active(submitter)) throw new ArgumentException("employee");
         if (outcome is not ("COMPLETED" or "NO_DATA")) throw new ArgumentException("outcome");
-        if ((outcome == "NO_DATA" || performer != s.Job.Owner) && string.IsNullOrWhiteSpace(note)) throw new ArgumentException("note");
+        if (outcome == "NO_DATA" && string.IsNullOrWhiteSpace(note)) throw new ArgumentException("note");
         if (s.Job.Files is not ("YES" or "NO") || s.Job.Files == "YES" && files.Count == 0) throw new ArgumentException("files");
         var revision = 1 + (s.Submission?.Revision ?? 0);
         var attachmentRoot = Get("attachmentRoot", "attachments");
@@ -262,6 +263,8 @@ public sealed partial class Station : IDisposable
         }
         catch { RecoverFiles(); throw; }
     }
+    public Dictionary<string, DateTimeOffset> FirstSubmissions() =>
+        Rows("SELECT slot,v FROM reports WHERE revision=1").ToDictionary(row => row[0], row => Read<Report>(row[1]).Submitted);
     public List<Report> Revisions(string id) => Rows("SELECT v FROM reports WHERE slot=$p0 ORDER BY revision DESC", id).Select(r => Read<Report>(r[0])).ToList();
     public bool Waiting(string id) => Rows("SELECT k FROM outbox WHERE k=$p0", id).Count > 0;
     public void AttachmentRoot(string relative)

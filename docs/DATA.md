@@ -58,3 +58,7 @@ SQLite user_version tăng từ 1 lên 2, giữ nguyên PIN, lịch sử và tệ
 Tasks thêm ba cột tùy chọn V–X cho tên, mô tả và kết quả tiếng Anh. Workbook 21 cột vẫn đọc được; các trường mới được thêm khi có sửa định nghĩa. Bản ghi cũ trong SQLite dùng giá trị trống cho các bản dịch chưa có. Các lượt tương lai bị hủy được giữ trong bảng cancelled ngoài cohort phân tích.
 
 Các cấu hình phân tích được lưu trong settings với tiền tố view:. Thời điểm bắt đầu chờ ghi có trong outbox_age; hàng đợi cũ chưa có thời điểm được hiển thị chưa xác định cho đến khi được ghi nhận lại.
+
+## Cập nhật 0.3
+
+Giữ SQLite user_version=2, các trường xác nhận cũ và ba sheet Tasks, Month, Quarter. Lượt nộp lần đầu tạo sự kiện hoàn thành, mã lần nộp dùng để xử lý yêu cầu gửi lại. Các dấu xác nhận lịch sử vẫn tra cứu được. Cảnh báo hiện tại được tính từ giờ hẹn và trạng thái nộp. Khi đổi máy hoặc nâng cấp, thoát GTM rồi chuyển nguyên workspace như hướng dẫn trong README.

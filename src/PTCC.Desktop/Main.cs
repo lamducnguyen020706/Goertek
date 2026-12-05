@@ -22,9 +22,25 @@ internal sealed partial class Main : Window
     readonly Grid content = new();
     Snapshot? state; DateTimeOffset lastInput = DateTimeOffset.UtcNow; int page; bool closing, refreshing, fullscreen, modal; string visualSignature = "";
     string filter = "", scope = "week", shift = "", metric = "", employeeFilter = "";
-    DateOnly anchor; Slot? next; DateTimeOffset lastPoll, lastSound;
+    DateOnly anchor; Slot? next; DateTimeOffset lastPoll;
     (DateOnly, string)? lastShift;
     readonly string[] titles = ["Trực đầu chuyền|Station watch|产线值守", "Tổng quan|Overview|总览", "Tiến độ công việc|Task schedule|任务进度", "Quản lý công việc|Task management|任务管理", "Lịch sử thực hiện|Execution history|执行记录", "Cài đặt|Settings|设置"];
+    Gtm.Workspace.WorkspaceHost? workspace;
+    bool ringing;
+    public async Task StartWorkspace()
+    {
+        _ = new WindowInteropHelper(this).EnsureHandle();
+        workspace = new(station, gate, active =>
+        {
+            if (ringing == active) return;
+            if (active) sound.PlayLooping(); else sound.Stop();
+            ringing = active;
+        }, () => Dispatcher.BeginInvoke(new Action(() => { ShowWindow(); _ = Go(5); })),
+        () => Dispatcher.BeginInvoke(new Action(async () => await Exit(false))));
+        await Task.Run(workspace.Start);
+        SetThreadExecutionState(await Run(() => station.Get("awake") == "ON") ? 0x80000001u : 0x80000000u);
+        workspace.Open();
+    }
     public Main(Station s)
     {
         station = s; Title = "GTM · Goertek Task Management"; Width = 1280; Height = 800; MinWidth = 760; MinHeight = 480;
@@ -34,8 +50,12 @@ internal sealed partial class Main : Window
         var right = new DockPanel { Margin = new(22, 14, 22, 16) }; shell.Children.Add(right);
         var footer = new StackPanel(); footer.Children.Add(attention); footer.Children.Add(status); DockPanel.SetDock(footer, Dock.Bottom); right.Children.Add(footer); right.Children.Add(content);
         content.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = body });
-        tray.DoubleClick += (_, _) => Dispatcher.Invoke(ShowWindow);
-        SourceInitialized += (_, _) => ((HwndSource)PresentationSource.FromVisual(this)!).AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool done) => { if (msg == App.Wake) ShowWindow(); return IntPtr.Zero; });
+        tray.DoubleClick += (_, _) => workspace?.Open();
+        tray.ContextMenuStrip = new Forms.ContextMenuStrip();
+        tray.ContextMenuStrip.Items.Add("GTM", null, (_, _) => workspace?.Open());
+        tray.ContextMenuStrip.Items.Add("Công cụ quản trị · Station tools", null, (_, _) => ShowWindow());
+        tray.ContextMenuStrip.Items.Add("Thoát · Exit", null, async (_, _) => await Exit());
+        SourceInitialized += (_, _) => ((HwndSource)PresentationSource.FromVisual(this)!).AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool done) => { if (msg == App.Wake) workspace?.Open(); return IntPtr.Zero; });
         Closing += (_, e) => { if (!closing) { e.Cancel = true; Hide(); tray.ShowBalloonTip(2000, "GTM", L("GTM tiếp tục theo dõi trong khay hệ thống.|GTM 将继续在系统托盘中监控。"), Forms.ToolTipIcon.Info); } };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.F11) { Full(); e.Handled = true; } if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { search?.Focus(); search?.SelectAll(); e.Handled = true; } };
         InputManager.Current.PreProcessInput += InputSeen;
@@ -43,13 +63,12 @@ internal sealed partial class Main : Window
         Loaded += async (_, _) => { await Poll(); timer.Start(); };
         timer.Tick += async (_, _) =>
         {
+            if (!IsVisible) return;
             var now = station.Now; var local = Calendar.Local(now);
             if (!modal && page != 0 && int.TryParse(Option("idle", "0"), out int minutes) && minutes > 0 && now - lastInput >= TimeSpan.FromMinutes(minutes)) { page = 0; Render(); }
             clock.Text = local.ToString("HH:mm:ss"); countdown.Text = next == null ? "" : Countdown(next.Scheduled - local);
             var demands = state?.Slots.Count(s => s.Attention(now)) ?? 0;
-            attention.Text = demands == 0 ? "" : L("Cần xác nhận|待确认") + "   " + demands;
-            await beacon.DemandAsync(demands > 0, CancellationToken.None);
-            if (demands > 0 && Option("audio", "ON") == "ON" && (now - lastSound).TotalSeconds >= 5) { sound.Play(); lastSound = now; }
+            attention.Text = demands == 0 ? "" : L("Đến giờ nộp|Due for submission|待提交") + "   " + demands;
             if ((now - lastPoll).TotalSeconds >= 5 && !refreshing) await Poll();
         };
     }
@@ -71,12 +90,11 @@ internal sealed partial class Main : Window
         if (refreshing && !force) return; refreshing = true; lastPoll = station.Now;
         try
         {
+            if (force && workspace != null) await workspace.Invalidate();
             var snap = await Run(() =>
             {
                 var path = station.WorkbookPath;
-                var changed = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
-                if (force || (station.Pending > 0 && (station.SyncMessage == "" || station.Now >= retry)) || state == null || changed != seen || station.Now >= retry) { station.Sync(); seen = changed; retry = station.Now.AddSeconds(station.SyncMessage == "" ? 60 : 12); }
-                station.Tick(); var slots = station.Slots(DateOnly.MinValue, DateOnly.MaxValue);
+                var slots = station.Slots(DateOnly.MinValue, DateOnly.MaxValue);
                 return new Snapshot(station.Jobs(), slots, station.Employees(), station.Plans(), station.Pending, station.SyncMessage, path,
                     new[] { "locale", "theme", "audio", "usb", "reminder", "size", "density", "awake", "startup", "idle", "retention" }.ToDictionary(k => k, k => station.Get(k)), station.QueuedSlots(),station.PendingEdits().ToHashSet());
             });
@@ -93,7 +111,7 @@ internal sealed partial class Main : Window
         catch (Exception e) { status.Text = L("Lỗi dữ liệu|数据错误") + " · " + e.Message; }
         finally { refreshing = false; }
     }
-    DateTime seen; DateTimeOffset retry;
+
     (DateOnly, string)? Current()
     {
         var now = station.LocalNow; var today = DateOnly.FromDateTime(now);
@@ -155,15 +173,16 @@ internal sealed partial class Main : Window
         nav.Children.Add(Btn("Thoát GTM|退出 GTM", Exit));
         body.Children.Add(Text(titles[page], 28, true)); if (page == 0) Watch(); if (page == 1) Overview(); if (page == 2) Dashboard(); if (page == 3) TasksPage(); if (page == 4) History(); if (page == 5) Settings();
     }
-    async Task Exit()
+    Task Exit() => Exit(true);
+    async Task Exit(bool confirm)
     {
-        if (MessageBox.Show(this, L("Dừng theo dõi và thoát GTM?|停止监控并退出 GTM？"), "GTM", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-        timer.Stop(); closing = true; await gate.WaitAsync(); beacon.Connect(false); tray.Dispose(); sound.Stop(); sound.Dispose(); station.Dispose(); Application.Current.Shutdown();
+        if (confirm && MessageBox.Show(this, L("Dừng theo dõi và thoát GTM?|停止监控并退出 GTM？"), "GTM", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        timer.Stop(); closing = true; if (workspace != null) await workspace.DisposeAsync(); await gate.WaitAsync(); beacon.Connect(false); tray.Dispose(); sound.Stop(); sound.Dispose(); station.Dispose(); Application.Current.Shutdown();
     }
     string appliedTheme = "";
     void Theme()
     {
-        var theme = Option("theme", "Light");
+        var theme = Option("theme", "Dark");
         bool dark = theme == "Dark" || theme == "Windows" && (int?)Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) == 0;
         string selectedTheme = dark ? "Dark" : "Light";
         if (appliedTheme != selectedTheme)
@@ -202,14 +221,14 @@ internal sealed partial class Main : Window
         };
         var shiftWork = slots.Where(s => s.Date == current?.Item1 && s.Shift == current?.Item2).ToList();
         body.Children.Add(Text($"{L("Ca hiện tại|Current shift|当前班次")} · {shiftWork.Count(s => s.Submission != null)}/{shiftWork.Count} {L("đã nộp|submitted|已提交")}", 15, true));
-        foreach (var group in new[] { (L("Cần xác nhận|待确认"), slots.Where(s => s.Attention(station.Now))), (L("Đã nhận · Chờ nộp|已确认 · 待提交"), slots.Where(s => s.Submission == null && s.Acknowledged != null && !s.Attention(station.Now))), (L("Lịch còn lại trong ca|本班剩余任务"), slots.Where(s => s.Scheduled > now && s.Date == current?.Item1 && s.Shift == current?.Item2)) })
+        foreach (var group in new[] { (L("Đến giờ nộp|Due for submission|待提交"), slots.Where(s => s.Attention(station.Now))), (L("Lịch còn lại trong ca|本班剩余任务"), slots.Where(s => s.Scheduled > now && s.Date == current?.Item1 && s.Shift == current?.Item2)) })
         {
             var list = group.Item2.OrderBy(s => s.Scheduled).ToList(); if (list.Count == 0) continue;
             body.Children.Add(Text(group.Item1 + "   " + list.Count, 18, true));
             foreach (var s in list)
             {
                 var bar = Bar(body); bar.Children.Add(Btn($"{s.Scheduled:dd/MM HH:mm}   {JobName(s.Job)}   ·   {s.Job.Owner}", () => Inspect(s)));
-                if (s.Attention(station.Now)) bar.Children.Add(Btn("Xác nhận|确认", async () => { await Run(() => station.Acknowledge(s.Id)); await Poll(true); }));
+
             }
         }
     }

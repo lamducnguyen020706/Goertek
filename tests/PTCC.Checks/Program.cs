@@ -39,11 +39,11 @@ using (var s = new Station(root, clock))
     Check(s.Sync(), "publish task versions: " + s.SyncMessage);
     s.Generate(march, march.AddDays(1)); s.Generate(march, march.AddDays(1));
     clock.At = Calendar.Instant(new(2026, 4, 1, 2, 15, 0)); var slots = s.Slots(march, march); Check(slots.Count == 2 && slots.All(x => x.Attention(s.Now)), "two independent alerts and idempotent generation");
-    id = slots[0].Id; s.Acknowledge(id, a); Check(!s.Slot(id).Attention(s.Now) && s.Slot(slots[1].Id).Attention(s.Now), "acknowledge one");
+    id = slots[0].Id; s.Acknowledge(id, a); Check(s.Slot(id).Attention(s.Now) && s.Slot(slots[1].Id).Attention(s.Now), "legacy acknowledgement cannot suppress an unresolved alert");
     clock.At = clock.At.AddMinutes(1); Check(s.Slot(id).Attention(s.Now), "reminder same occurrence");
     Reject(() => s.Submit(id, attempt, "NO_DATA", a, a, "", []), "NO_DATA note required");
     Reject(() => s.Submit(id, attempt, "NO_DATA", a, a, "Không phát sinh", []), "NO_DATA attachment required");
-    Reject(() => s.Submit(id, attempt, "COMPLETED", b, a, "", [attachment]), "substitute needs note");
+
     Reject(() => s.Submit(id, attempt, "COMPLETED", a, a, "", [path]), "reject extension");
     using (var locked = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
     {
@@ -51,6 +51,9 @@ using (var s = new Station(root, clock))
         s.Submit(id, attempt, "NO_DATA", b, a, "Nghỉ phép, thực hiện thay", [attachment]);
         Check(!s.Sync() && s.Waiting(id) && s.Revisions(id).Count == 1, "locked Excel durable single submission");
     }
+    Check(!s.Slot(id).Attention(s.Now) && s.Slot(slots[1].Id).Attention(s.Now), "submission resolves only one concurrent alert");
+    s.Submit(slots[1].Id, "direct", "COMPLETED", b, b, "", []);
+    Check(!s.Slot(slots[1].Id).Attention(s.Now) && s.Slot(slots[1].Id).Job.Owner == a, "direct submission with a substitute, no acknowledgement, note or file");
 }
 using (var s = new Station(root, clock))
 {
@@ -148,9 +151,13 @@ var demoClock = new DemoClock();
 using (var demo = new Station(demoRoot, demoClock))
 {
     demo.EnableDemo(); demo.InitializeDemo(demoClock);
+    demo.Unlock("246810");
+    Reject(() => demo.ChooseWorkbook(path), "demo cannot switch to production workbook");
+    demo.Lock();
     Check(demo.Jobs().Count(j => j.Id.StartsWith("DEMO")) >= 13, "demo configured tasks");
     var slots = demo.Slots(DateOnly.MinValue, DateOnly.MaxValue);
     Check(slots.Count(s => s.Submission != null) > 100 && slots.Any(s => s.Scheduled > demo.LocalNow), "demo history and upcoming work");
+    Check(slots.All(s => s.Submission == null || s.Submission.Submitted <= demo.Now), "demo has no completion in the future");
     var count = slots.Count; demo.InitializeDemo(demoClock); Check(count == demo.Slots(DateOnly.MinValue, DateOnly.MaxValue).Count, "demo initialization idempotent");
     demo.PauseDemoWriter(true); Check(!demo.Sync(), "demo writer pause"); demo.PauseDemoWriter(false); Check(demo.Sync(), "demo writer resumes");
     Check(slots.Where(s => s.Submission != null).SelectMany(s => s.Submission!.Attachments).All(f => File.Exists(Path.Combine(demoRoot, f.Path))), "demo historical attachments exist");

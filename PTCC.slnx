@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/GTM.Workspace/GTM.Workspace.csproj" />
+    <Project Path="src/GTM.Launcher/GTM.Launcher.csproj" />
     <Project Path="src/PTCC.Core/PTCC.Core.csproj" />
     <Project Path="src/PTCC.Desktop/PTCC.Desktop.csproj" />
   </Folder>

@@ -1,24 +1,32 @@
 # GTM · Goertek Task Management
 
-Ứng dụng WPF cho máy Windows x64 ở đầu chuyền. GTM dùng múi giờ Việt Nam, SQLite để lưu nghiệp vụ, Excel để trao đổi định nghĩa và kết quả, và thư mục cục bộ để lưu tệp nộp. Nhân viên vận hành ứng dụng ngoại tuyến.
+GTM quản lý công việc định kỳ tại trạm. Giao diện chạy trong trình duyệt trên chính máy vận hành. Tiến trình GTM chạy bộ lập lịch, lưu kết quả và tệp nộp cục bộ, rồi ghi kết quả sang Excel. Các gói dưới đây đã kèm runtime.
 
-**[Tải bản demo sẵn dữ liệu](https://github.com/lamducnguyen020706/Goertek/raw/refs/heads/main/downloads/GTM-Demo-win-x64.zip)** · **[Tải GTM cho Windows x64](https://github.com/lamducnguyen020706/Goertek/raw/refs/heads/main/downloads/GTM-win-x64.zip)**. Giải nén toàn bộ ZIP rồi mở `GTM/GTM.exe`.
+| Máy vận hành | Bản tải | Cách mở sau khi giải nén |
+|---|---|---|
+| Windows x64 | [GTM Demo](downloads/GTM-Demo-win-x64.zip) | Mở `GTM-Demo/GTM.exe`. PIN demo **246810**. |
+| Windows x64 | [GTM](downloads/GTM-win-x64.zip) | Mở `GTM/GTM.exe` trong thư mục có quyền ghi. |
+| Mac Apple Silicon | [GTM cho Apple Silicon](downloads/GTM-osx-arm64.zip) | Mở `GTM.app` hoặc `Start Demo.command`. |
+| Mac Intel | [GTM cho Intel](downloads/GTM-osx-x64.zip) | Mở `GTM.app` hoặc `Start Demo.command`. |
+
+![Tổng quan GTM, giao diện tối](docs/screenshots/01-overview-dark.png)
 
 ## Bắt đầu
 
-1. Giải nén **toàn bộ** ZIP vào thư mục riêng có quyền ghi. Chạy `GTM.exe`. Muốn thử file demo người dùng đã cung cấp, thoát GTM qua **Thoát GTM**, rồi chạy `Start Demo.cmd`. Tiêu đề có chữ DEMO và dữ liệu nằm trong thư mục con `DEMO`.
-2. Trong **Cài đặt → Lịch ca**, tạo PIN quản lý gồm 6–64 chữ số và chọn ngày hiệu lực, giờ bắt đầu ca ngày và ca đêm. Ca đêm thuộc ngày bắt đầu ca. Bản mới mặc định tiếng Việt, giao diện sáng và nhắc lại sau 10 phút.
-3. Thêm mã nhân viên trong **Cài đặt → Nhân viên**. Chọn **Công việc**, mở một dòng và điền người phụ trách, quy tắc lịch, ca, giờ và chính sách tệp. Xem lịch sắp tới, chọn kích hoạt rồi lưu. Excel cần ghi thành công để lịch mới có hiệu lực.
-4. Khi có cảnh báo, nhấn **Xác nhận** cho đúng lượt. GTM ghi nhận hành động tại trạm cùng thời gian. Màn hình và loa vẫn báo nếu còn lượt khác cần nhận. Sau một khoảng nhắc, công việc chưa nộp sẽ báo lại.
-5. Mở lượt tại màn hình trực, ô ngày trên dashboard hoặc lịch sử. Kiểm tra **ngày làm việc và ca**, giữ người được giao hoặc chọn **Người khác thực hiện**, thêm tệp bằng hộp chọn hoặc kéo thả. Chọn **Không phát sinh** và ghi lý do khi đã kiểm tra mà không có dữ liệu. Người làm thay cũng cần ghi lý do. Quy định tệp bắt buộc áp dụng cho cả hai kết quả.
-6. Sau khi GTM ghi nhận nộp thành công cục bộ, có thể đóng Excel để GTM tự đồng bộ. Xem hàng đợi ở cuối cửa sổ hoặc dùng **Cài đặt → Đồng bộ ngay**. Quản lý có thể sửa bản đã nộp, ghi lý do và xem lại các phiên bản tệp trong lịch sử. Nếu Excel và quản lý cùng sửa một định nghĩa, xem **Sửa đổi đang chờ** để hủy yêu cầu cũ rồi sửa lại trên dữ liệu hiện hành.
-7. F11 bật/tắt toàn màn hình. Nút đóng cửa sổ đưa GTM vào khay hệ thống. Nhấp đúp biểu tượng để mở lại. **Thoát GTM** dừng giám sát sau xác nhận. Trong tùy chỉnh có công tắc khởi chạy sau đăng nhập và giữ máy thức khi theo dõi. Giám sát trực tiếp cần máy đang bật và có phiên Windows đã đăng nhập.
+1. Chọn **Quản lý công việc → Thêm công việc**. Trạm mới yêu cầu tạo PIN quản lý. Có thể thêm nhân viên và thiết lập giờ bắt đầu hai ca ngay trong biểu mẫu, hoặc qua **Cài đặt**.
+2. Nhập tên, người phụ trách, ca, chu kỳ, ngày và giờ thực hiện. Chỉ đặt hạn nộp hoặc yêu cầu tệp khi công việc có quy định đó. Chọn **Lưu và kích hoạt** để lập lịch, hoặc **Lưu nháp** để bổ sung sau. Định nghĩa đang chờ ghi Excel hiển thị trạng thái riêng.
+3. Khi đến giờ, mở **Cảnh báo** hoặc **Công việc hôm nay**, chọn **Nộp công việc**. Biểu mẫu điền sẵn người phụ trách. Chọn người thực hiện thay nếu cần, thêm tệp theo quy định rồi nộp. **Không phát sinh** yêu cầu ghi chú.
+4. Lần nộp thành công kết thúc lượt và giải quyết cảnh báo tương ứng. Nếu Excel đang khóa, kết quả và tệp vẫn nằm trong máy. Khi ghi được, GTM tự cập nhật dấu ✓ vào các sổ đang chứa lượt.
+5. Chọn **Tiến độ công việc** để mở một ô lịch tuần, tháng hoặc quý. Trong **Tổng quan**, bấm thẻ chỉ số để xem đúng các lượt đóng góp. **Lịch sử thực hiện** cho phép tra cứu kết quả, tải tệp và xuất CSV.
+6. Đóng tab vẫn giữ bộ lập lịch trong tiến trình GTM. Trên Windows, nhấp đúp biểu tượng GTM trong khay hệ thống để mở lại. Trên Mac, dùng **Open GTM.command** hoặc **Start Demo.command** theo phiên đang dùng. **Thoát GTM** dừng theo dõi. Khi mở lại, GTM khôi phục các lượt đến giờ còn chờ.
+
+Dữ liệu Windows nằm trong thư mục giải nén. Trên Mac, GTM dùng thư mục dữ liệu cá nhân do hệ điều hành cấp, dưới `Goertek/GTM/Production` hoặc `Goertek/GTM/DEMO`. **Cài đặt** hiển thị đường dẫn workbook và nơi lưu tệp. Dữ liệu thử và dữ liệu sản xuất độc lập.
 
 ## Thiết bị, sao lưu và cập nhật
 
 Đèn đã chọn là **LTD-1101J có còi**. Chọn thử âm thanh để nghe trên máy tính. Mục mô phỏng cho phép kiểm tra trạng thái yêu cầu báo động của ứng dụng. Việc điều khiển đèn thật cần xác định model bộ giao tiếp giữa máy tính và đèn, giao thức và kênh điều khiển, sau đó chạy thử tại trạm. Sổ trạng thái hiển thị rõ chế độ mô phỏng hoặc chưa kết nối.
 
-**Cài đặt → Sao lưu** tạo ZIP của SQLite, cấu hình, workbook và các tệp thuộc mọi phiên bản nộp. **Khôi phục bản sao riêng** yêu cầu quyền quản lý, sao lưu hiện trạng rồi giải nén và kiểm tra tính toàn vẹn tại thư mục mới. Hãy thoát phiên đang chạy trước khi mở bản phục hồi. Quản lý có thể thay đổi thời gian giữ nhật ký và bản sao, mặc định 30 ngày. Thư mục `recovery` chứa tệp dở dang được giữ lại sau sự cố.
+**Cài đặt → Sao lưu** tạo ZIP của SQLite, cấu hình, workbook và các tệp thuộc mọi phiên bản nộp. Trong **Cài đặt → Công cụ quản trị Windows**, **Khôi phục bản sao riêng** yêu cầu quyền quản lý, sao lưu hiện trạng rồi giải nén và kiểm tra tính toàn vẹn tại thư mục mới. Hãy thoát phiên đang chạy trước khi mở bản phục hồi. Quản lý có thể thay đổi thời gian giữ nhật ký và bản sao, mặc định 30 ngày. Thư mục `recovery` chứa tệp dở dang được giữ lại sau sự cố.
 
 Để chuyển máy hoặc ổ đĩa, thoát GTM và sao chép nguyên thư mục. Khi cập nhật, sao lưu trước, giải nén bản phát hành vào thư mục mới và chuyển `data`, `attachments`, `config`, `backups`, `recovery` và `DEMO` (nếu dùng) khi GTM đã dừng. Nếu đã chọn workbook ngoài, sao chép tệp đó và chọn lại đường dẫn. Bật lại tùy chọn tự khởi chạy ở đường dẫn mới.
 
@@ -45,4 +53,6 @@ python tools/migrate.py demo/original/PTCC_MASTER.xlsx out/migrated-demo
 
 [Hợp đồng dữ liệu](docs/DATA.md) · [Kiểm thử và nghiệm thu tại trạm](docs/VERIFICATION.md)
 
-Bản cập nhật 0.2.1 có [hướng dẫn demo](docs/DEMO-QUICKSTART.md), [từ điển chỉ số](docs/ANALYTICS.md) và [báo cáo nghiệm thu còn thiếu](docs/REBUILD-VERIFICATION.md).
+Trên macOS hoặc Linux, sau khi restore solution, chạy `tools/package-macos.sh osx-arm64` hoặc `tools/package-macos.sh osx-x64`. Gói macOS chưa được ký bằng Developer ID hoặc công chứng Apple. Việc khởi chạy trên máy vận hành phụ thuộc chính sách phần mềm của đơn vị.
+
+[Hướng dẫn demo](docs/DEMO-QUICKSTART.md) · [Định nghĩa chỉ số](docs/ANALYTICS.md) · [Bằng chứng và giới hạn của bản 0.3](docs/ACCEPTANCE-0.3.md)

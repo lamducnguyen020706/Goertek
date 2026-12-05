@@ -21,10 +21,11 @@ public static class Analytics
             var ids = selected.Select(r => r.Slot.Id).ToArray(); return new(code, ids.Length, denominator, ids);
         }
         return [
-            Make("completion",submitted,started.Count),Make("ontime",ontime,matured.Count),
+            Make("completion",submitted,started.Count),Make("compliance",ontime,matured.Count),
+            Make("ontime",submitted.Where(r=>r.Slot.Deadline is {} deadline && Calendar.Local(r.FirstSubmit!.Value)<=deadline),submitted.Count(r=>r.Slot.Deadline!=null)),
             Make("pending",started.Where(r=>!Submitted(r))),Make("overdue",matured.Where(r=>!Submitted(r))),
             Make("planned",rows),Make("started",started),Make("submitted",submitted),
-            Make("period",submitted,rows.Count),Make("attention",rows.Where(r=>r.Slot.Attention(instant))),
+            Make("period",submitted,rows.Count),Make("attention",started.Where(r=>!Submitted(r))),
             Make("upcoming",rows.Where(r=>r.Slot.Scheduled>local&&!Submitted(r))),
             Make("late",submitted.Where(r=>r.Slot.Deadline is {} d&&Calendar.Local(r.FirstSubmit!.Value)>d)),
             Make("nodata",submitted.Where(r=>r.Slot.Submission?.Outcome=="NO_DATA"),submitted.Count),

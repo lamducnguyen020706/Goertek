@@ -100,7 +100,6 @@ internal sealed partial class Main
         list.Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] paths) Add(paths); };
         var controls = Bar(f.Fields); controls.Children.Add(Btn("Thêm tệp…|添加文件…", () => { var pick = new OpenFileDialog { Multiselect = true }; if (pick.ShowDialog(f.Window) == true) Add(pick.FileNames); return Task.CompletedTask; }));
         controls.Children.Add(Btn("Bỏ tệp đã chọn|移除选中文件", () => { if (list.SelectedIndex >= 0) files.RemoveAt(list.SelectedIndex); Refresh(); return Task.CompletedTask; }));
-        if (s.Attention(station.Now)) controls.Children.Add(Btn("Xác nhận báo động|确认警报", async () => { await Run(() => station.Acknowledge(s.Id)); await Poll(true); }));
         f.Label($"{L("Nộp cho ngày|提交工作日")} {s.Date:dd/MM/yyyy} · {Shift(s.Shift)}");
         string attempt = Guid.NewGuid().ToString("N");
         var saved = await f.ShowSave(async () =>

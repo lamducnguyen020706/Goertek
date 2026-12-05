@@ -25,7 +25,7 @@ internal sealed partial class Main
             var field = f.Input("Đường dẫn tương đối|相对路径", await Run(() => station.Get("attachmentRoot", "attachments")));
             await f.ShowSave(async () => { string rel = field.Text; await Run(() => station.AttachmentRoot(rel)); });
         }));
-        data.Children.Add(Btn("Chọn Excel 2.0…|选择 Excel 2.0…", async () => { if (!await Authorize()) return; var pick = new OpenFileDialog { Filter = "Excel (*.xlsx)|*.xlsx" }; if (pick.ShowDialog(this) == true) { var path = pick.FileName; await Run(() => station.ChooseWorkbook(path)); await Poll(true); } }));
+        if (!station.IsDemo) data.Children.Add(Btn("Chọn Excel 2.0…|选择 Excel 2.0…", async () => { if (!await Authorize()) return; var pick = new OpenFileDialog { Filter = "Excel (*.xlsx)|*.xlsx" }; if (pick.ShowDialog(this) == true) { var path = pick.FileName; await Run(() => station.ChooseWorkbook(path)); await Poll(true); } }));
         data.Children.Add(Btn("Sửa đổi đang chờ|待处理修改", async () =>
         {
             var ids = await Run(station.PendingEdits); if (ids.Count == 0) { MessageBox.Show(this, L("Đã xử lý hết thay đổi.|所有修改已处理。"), "GTM"); return; }
@@ -43,21 +43,19 @@ internal sealed partial class Main
             if (MessageBox.Show(this, L("Sao lưu hiện trạng và khôi phục vào thư mục mới?|备份当前状态并恢复到新目录？"), "GTM", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             var src = pick.FileName; var dst = folder.FolderName; MessageBox.Show(this, await Run(() => station.RestoreCopy(src, dst)), "GTM");
         }));
-        var prefs = Section("Màn hình và giám sát|界面与监控", L("Nhắc lại sau|提醒间隔") + " " + Option("reminder", "10") + " " + L("phút|分钟"));
+        var prefs = Section("Màn hình và giám sát|界面与监控", "Cảnh báo duy trì đến khi nộp công việc.|Alerts stay active until submission.|提醒持续到任务提交。");
         var inline=new StackPanel{Margin=new(0,4,16,4),Width=340};
         prefs.Children.Add(inline);
         inline.Children.Add(Text("Ngôn ngữ|Language|语言",14,true));
         var locale=new ComboBox{ItemsSource=new[]{"Tiếng Việt","English","简体中文"},SelectedIndex=Array.IndexOf(new[]{"vi","en","zh"},Option("locale","vi")),MinHeight=34};
         inline.Children.Add(locale);
         inline.Children.Add(Text("Giao diện|Theme|主题",14,true));
-        var appearance=new ComboBox{ItemsSource=new[]{L("Sáng|Light|浅色"),L("Tối|Dark|深色"),"Windows"},SelectedIndex=Array.IndexOf(new[]{"Light","Dark","Windows"},Option("theme","Light")),MinHeight=34};
+        var appearance=new ComboBox{ItemsSource=new[]{L("Sáng|Light|浅色"),L("Tối|Dark|深色"),"Windows"},SelectedIndex=Array.IndexOf(new[]{"Light","Dark","Windows"},Option("theme","Dark")),MinHeight=34};
         inline.Children.Add(appearance);
-        inline.Children.Add(Text("Nhắc lại sau (phút)|Reminder interval (minutes)|提醒间隔（分钟）",14,true));
-        var interval=new TextBox{Text=Option("reminder","10")};inline.Children.Add(interval);
         inline.Children.Add(Btn("Áp dụng|Apply|应用",async()=>{
             if(!await Authorize())return;
-            string language=new[]{"vi","en","zh"}[locale.SelectedIndex],theme=new[]{"Light","Dark","Windows"}[appearance.SelectedIndex],minutes=interval.Text;
-            await Run(()=>{station.Option("reminder",minutes);station.Option("locale",language);station.Option("theme",theme);});await Poll(true);
+            string language=new[]{"vi","en","zh"}[locale.SelectedIndex],theme=new[]{"Light","Dark","Windows"}[appearance.SelectedIndex];
+            await Run(()=>{station.Option("locale",language);station.Option("theme",theme);});await Poll(true);
         }));
         var monitoring=Btn("Giám sát và khởi động|Monitoring and startup|监控与启动", Preferences); monitoring.VerticalAlignment=VerticalAlignment.Top; prefs.Children.Add(monitoring);
         var light = Section("LTD-1101J · Đèn xoay có còi|LTD-1101J · 声光警示灯", beacon.Connected ? "Mô phỏng đang kết nối.|模拟设备已连接。" : "Chưa cấu hình bộ điều khiển đèn. Loa máy tính có thể báo độc lập.|尚未配置控制器，电脑可独立播放提示音。");
@@ -93,8 +91,7 @@ internal sealed partial class Main
     {
         if (!await Authorize()) return; var f = new Form(this, "Tùy chỉnh|偏好设置");
         var lang = f.Choice("Ngôn ngữ|语言", ["Tiếng Việt", "English", "简体中文"], Option("locale", "vi") == "zh" ? "简体中文" : Option("locale", "vi") == "en" ? "English" : "Tiếng Việt");
-        string[] themes = ["Light", "Dark", "Windows"]; var theme = f.Choice("Giao diện|主题", [L("Sáng|浅色"), L("Tối|深色"), "Windows"]); theme.SelectedIndex = Array.IndexOf(themes, Option("theme", "Light"));
-        var reminder = f.Input("Nhắc lại sau (phút)|提醒间隔（分钟）", Option("reminder", "10"));
+        string[] themes = ["Light", "Dark", "Windows"]; var theme = f.Choice("Giao diện|主题", [L("Sáng|浅色"), L("Tối|深色"), "Windows"]); theme.SelectedIndex = Array.IndexOf(themes, Option("theme", "Dark"));
         var idle = f.Input("Về màn hình trực sau (phút, 0 = tắt)|自动返回值班页（分钟，0 关闭）", Option("idle", "0"));
         var keep = f.Input("Giữ bản sao và nhật ký (ngày)|备份与日志保留天数", Option("retention", "30"));
         var compact = f.Choice("Mật độ|密度", [L("Thoải mái|宽松"), L("Gọn|紧凑")]); compact.SelectedIndex = Option("density", "") == "compact" ? 1 : 0;
@@ -105,12 +102,12 @@ internal sealed partial class Main
         f.Label("GTM cần máy đang chạy và đã đăng nhập.|GTM 需要电脑开机并已登录。");
         if (await f.ShowSave(async () =>
         {
-            string r = reminder.Text, langCode = new[] { "vi", "en", "zh" }[lang.SelectedIndex], themeCode = themes[theme.SelectedIndex], audio = sound.IsChecked == true ? "ON" : "OFF", power = awake.IsChecked == true ? "ON" : "OFF", start = startup.IsChecked == true ? "ON" : "OFF", size = large.IsChecked == true ? "large" : "standard";
+            string langCode = new[] { "vi", "en", "zh" }[lang.SelectedIndex], themeCode = themes[theme.SelectedIndex], audio = sound.IsChecked == true ? "ON" : "OFF", power = awake.IsChecked == true ? "ON" : "OFF", start = startup.IsChecked == true ? "ON" : "OFF", size = large.IsChecked == true ? "large" : "standard";
             if (!int.TryParse(idle.Text, out var minutes) || minutes < 0 || minutes > 1440 || !int.TryParse(keep.Text, out var days) || days is < 1 or > 3650) throw new ArgumentException(L("Kiểm tra khoảng thời gian.|请检查时间范围。"));
             string density = compact.SelectedIndex == 1 ? "compact" : "regular";
             await Run(() =>
             {
-                station.Option("reminder", r); station.Retention(days); station.Option("idle", minutes.ToString()); station.Option("density", density); station.Option("locale", langCode); station.Option("theme", themeCode); station.Option("audio", audio); station.Option("awake", power); station.Option("size", size);
+                station.Retention(days); station.Option("idle", minutes.ToString()); station.Option("density", density); station.Option("locale", langCode); station.Option("theme", themeCode); station.Option("audio", audio); station.Option("awake", power); station.Option("size", size);
                 if(!station.IsDemo){using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
                 if (start == "ON") key.SetValue("GTM", "\"" + Environment.ProcessPath + "\""); else key.DeleteValue("GTM", false); station.Option("startup", start);}
             });
