@@ -29,18 +29,31 @@ internal sealed partial class Main : Window
     bool ringing;
     public async Task StartWorkspace()
     {
-        _ = new WindowInteropHelper(this).EnsureHandle();
-        workspace = new(station, gate, active =>
+        // The station window starts hidden, so WPF has not attached its visual tree.
+        var handle = new WindowInteropHelper(this).EnsureHandle();
+        var source = HwndSource.FromHwnd(handle) ?? throw new InvalidOperationException("Không tìm thấy cửa sổ quản trị GTM.");
+        source.AddHook(OnWindowMessage);
+
+        var host = new Gtm.Workspace.WorkspaceHost(station, gate, active =>
         {
             if (ringing == active) return;
             if (active) sound.PlayLooping(); else sound.Stop();
             ringing = active;
         }, () => Dispatcher.BeginInvoke(new Action(() => { ShowWindow(); _ = Go(5); })),
         () => Dispatcher.BeginInvoke(new Action(async () => await Exit(false))));
-        await Task.Run(workspace.Start);
+        await Task.Run(host.Start);
+        workspace = host;
         SetThreadExecutionState(await Run(() => station.Get("awake") == "ON") ? 0x80000001u : 0x80000000u);
-        workspace.Open();
     }
+
+    public void OpenWorkspace() => workspace?.Open();
+
+    IntPtr OnWindowMessage(IntPtr handle, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (message == App.Wake) OpenWorkspace();
+        return IntPtr.Zero;
+    }
+
     public Main(Station s)
     {
         station = s; Title = "GTM · Goertek Task Management"; Width = 1280; Height = 800; MinWidth = 760; MinHeight = 480;
@@ -55,7 +68,6 @@ internal sealed partial class Main : Window
         tray.ContextMenuStrip.Items.Add("GTM", null, (_, _) => workspace?.Open());
         tray.ContextMenuStrip.Items.Add("Công cụ quản trị · Station tools", null, (_, _) => ShowWindow());
         tray.ContextMenuStrip.Items.Add("Thoát · Exit", null, async (_, _) => await Exit());
-        SourceInitialized += (_, _) => ((HwndSource)PresentationSource.FromVisual(this)!).AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool done) => { if (msg == App.Wake) workspace?.Open(); return IntPtr.Zero; });
         Closing += (_, e) => { if (!closing) { e.Cancel = true; Hide(); tray.ShowBalloonTip(2000, "GTM", L("GTM tiếp tục theo dõi trong khay hệ thống.|GTM 将继续在系统托盘中监控。"), Forms.ToolTipIcon.Info); } };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.F11) { Full(); e.Handled = true; } if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { search?.Focus(); search?.SelectAll(); e.Handled = true; } };
         InputManager.Current.PreProcessInput += InputSeen;

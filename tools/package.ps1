@@ -14,10 +14,14 @@ Copy-Item docs $release -Recurse
 Copy-Item demo (Join-Path $release 'demo-materials') -Recurse
 Copy-Item tools/Start-Demo.cmd (Join-Path $release 'Start Demo.cmd')
 Copy-Item tools/Start-Night-Demo.cmd (Join-Path $release 'Start Night Demo.cmd')
-Compress-Archive -Path $release -DestinationPath (Join-Path $releaseRoot 'GTM-0.3.0-preview-win-x64.zip')
+Compress-Archive -Path $release -DestinationPath (Join-Path $releaseRoot 'GTM-0.3.1-preview-win-x64.zip')
 $demoRelease = Join-Path $releaseRoot 'GTM-Demo'
 Copy-Item $release $demoRelease -Recurse
 Copy-Item docs/DEMO-QUICKSTART.md (Join-Path $demoRelease 'Quick start.md')
 New-Item -ItemType File -Path (Join-Path $demoRelease "GTM.demo") | Out-Null
 Compress-Archive -Path $demoRelease -DestinationPath (Join-Path $releaseRoot 'GTM-Demo-win-x64.zip')
+& (Join-Path $PSScriptRoot '../tests/windows_startup.ps1') -Archive @(
+    (Join-Path $releaseRoot 'GTM-0.3.1-preview-win-x64.zip'),
+    (Join-Path $releaseRoot 'GTM-Demo-win-x64.zip')
+)
 Write-Host (Resolve-Path $releaseRoot)

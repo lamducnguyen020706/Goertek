@@ -17,6 +17,7 @@ public partial class App : Application
     {
         base.OnStartup(e); mutex = new Mutex(true, @"Local\Goertek.GTM.v1", out bool first);
         if (!first) { PostMessage(new IntPtr(0xffff), Wake, IntPtr.Zero, IntPtr.Zero); Shutdown(); return; }
+        string stage = "Chuẩn bị thư mục dữ liệu";
         try
         {
             bool night = Array.Exists(e.Args, x => x == "--demo-night"); bool demo = night || Array.Exists(e.Args, x => x == "--demo") || File.Exists(Path.Combine(AppContext.BaseDirectory, "GTM.demo"));
@@ -44,15 +45,48 @@ public partial class App : Application
                     File.WriteAllText(offsetFile, demoClock.Offset.Ticks.ToString());
                 }
             }
+            stage = "Mở cơ sở dữ liệu của trạm";
             var station = new Station(root, demo ? demoClock : null);
             if (demo)
             {
+                stage = "Khởi tạo dữ liệu demo";
                 station.EnableDemo(); station.InitializeDemo(demoClock);
                 foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "resources", "samples"))) { var target = Path.Combine(root, "samples", Path.GetFileName(file)); if (!File.Exists(target)) File.Copy(file, target); }
             }
-            var main = new Main(station); if (demo) main.Title += night ? " · DEMO · SIMULATED TIME" : " · DEMO"; MainWindow = main; ShutdownMode = ShutdownMode.OnExplicitShutdown; await main.StartWorkspace();
+            stage = "Khởi động cửa sổ và dịch vụ cục bộ";
+            var main = new Main(station);
+            if (demo) main.Title += night ? " · DEMO · SIMULATED TIME" : " · DEMO";
+            MainWindow = main;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            await main.StartWorkspace();
+            stage = "Mở trình duyệt mặc định";
+            main.OpenWorkspace();
         }
-        catch (Exception ex) { MessageBox.Show("Không mở được dữ liệu GTM. Hãy giải nén vào thư mục có quyền ghi.\n无法打开数据，请解压到可写目录。\n" + ex.Message, "GTM"); Shutdown(1); }
+        catch (Exception ex)
+        {
+            ShowStartupError(stage, ex);
+            Shutdown(1);
+        }
+    }
+
+    static void ShowStartupError(string stage, Exception error)
+    {
+        // Shell errors can include the URL used for the local browser session.
+        string Redact(string value) => System.Text.RegularExpressions.Regex.Replace(value, @"#[0-9a-fA-F]{64}", "#[session]");
+        string message = $"GTM không thể khởi động.\nBước gặp lỗi: {stage}\n{Redact(error.Message)}";
+        try
+        {
+            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Goertek", "GTM", "logs");
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, "startup-error.log");
+            File.WriteAllText(path, $"{DateTimeOffset.Now:O} · {stage}\n{Redact(error.ToString())}");
+            message += $"\n\nNhật ký lỗi: {path}";
+        }
+        catch (Exception logError) when (logError is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            message += $"\n{error.GetType().Name}";
+        }
+        MessageBox.Show(message, "GTM", MessageBoxButton.OK, MessageBoxImage.Error);
     }
     protected override void OnExit(ExitEventArgs e) { mutex?.Dispose(); base.OnExit(e); }
 }
