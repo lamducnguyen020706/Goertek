@@ -1,0 +1,21 @@
+name: Windows startup
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'downloads/*win-x64.zip'
+      - 'tests/windows_startup.ps1'
+      - '.github/workflows/windows-startup.yml'
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Open both Windows distributions
+        shell: pwsh
+        run: ./tests/windows_startup.ps1 -Archive @('downloads/GTM-win-x64.zip', 'downloads/GTM-Demo-win-x64.zip')
