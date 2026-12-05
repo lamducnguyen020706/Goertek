@@ -2,6 +2,7 @@ import { translate } from "./locale.js";
 const $ = (s) => document.querySelector(s),
   main = $("#main"),
   dialog = $("#dialog");
+const startPage = new URLSearchParams(location.search).get("page") === "settings" ? "settings" : "today";
 const session = location.hash.slice(1) || sessionStorage.gtmSession;
 if (session) {
   sessionStorage.gtmSession = session;
@@ -16,7 +17,7 @@ const esc = (v) =>
       ],
   );
 const groups = [
-  ["ops", "overview", "today", "timeline"],
+  ["ops", "today", "overview", "timeline"],
   ["manage", "tasks", "history"],
   ["system", "settings"],
 ];
@@ -38,7 +39,7 @@ const icon = (k) =>
   `<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="${paths[k] || paths.tasks}"/></svg>`;
 let data,
   version = "",
-  page = "overview",
+  page = startPage,
   anchor = "",
   preset = "week",
   scope = "week",
@@ -235,6 +236,7 @@ function setTheme() {
       (data.prefs.theme === "Windows" &&
         matchMedia("(prefers-color-scheme: light)").matches),
   );
+  document.body.classList.toggle("large-type", data.prefs.size === "large");
   document.body.classList.toggle("compact", data.prefs.density === "compact");
   document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
 }
@@ -492,7 +494,7 @@ function drill(key, items) {
   modal(
     tr(key),
     rowsTable(items),
-    btn("export", "export") + btn("close", "close"),
+    (btn("export", "export") + btn("xlsx", "XLSX")) + btn("close", "close"),
   );
 }
 let metricRows = {},
@@ -678,13 +680,23 @@ function today() {
     old = data.occurrences
       .filter((o) => !o.finished && iso(o.at) < d)
       .sort((a, b) => a.at - b.at);
+  const progress = `<div class="watch-body">
+    <div class="watch-count"><strong>${done}</strong><span>/ ${rows.length}</span></div>
+    <div class="watch-caption">${tr("done")}</div>
+    <progress aria-label="${tr("progress")}" max="${rows.length || 1}" value="${done}"></progress>
+    <div class="watch-stats"><span>${tr("pending")} <b>${waiting.length}</b></span><span>${tr("overdue")} <b class="${overdue ? "overdue" : ""}">${overdue}</b></span></div>
+  </div>`;
+  const nextOutput = next && ((lang === "en" ? next.enOutput : lang === "zh" ? next.zhOutput : "") || next.output);
+  const upcoming = next ? `<div class="watch-body">
+    <span class="watch-caption">${tr("timeLeft")}</span>
+    <strong id="countdown" class="watch-timer" data-at="${next.at}" aria-label="${tr("timeLeft")}"></strong>
+    <h3 class="watch-name">${esc(name(next))}</h3>
+    <div class="watch-caption">${time(next.at)} · ${esc(person(next.owner))}</div>
+    <div class="watch-foot"><span>${nextOutput ? esc(nextOutput) + " · " : ""}${tr(next.files ? "required" : "optional")}</span> ${openRow(next)}</div></div>`
+    : `<div class="watch-body watch-empty"><h3>${tr("noNext")}</h3>${!rows.length ? btn("add", "add", "primary") : ""}</div>`;
   return (
-    title(
-      "today",
-      date(d),
-      `<span class="meta">${tr("clock")} · <b id="liveclock">${time(now())}</b></span>`,
-    ) +
-    `<div class="hero">${panel("progress", `<div class="inset"><strong class="clock">${done} / ${rows.length}</strong> <span class="meta">${tr("done")}</span><div class="track"><i style="width:${rows.length ? (done / rows.length) * 100 : 0}%"></i></div><span class="meta">${tr("pending")} · ${waiting.length} &nbsp; ${tr("overdue")} · ${overdue}</span></div>`)}${panel("next", next ? `<div class="inset"><div class="between"><h2>${esc(name(next))}</h2><b class="info" id="countdown" data-at="${next.at}"></b></div><p>${time(next.at)} · ${esc(person(next.owner))}</p><small class="meta">${esc(next.output)} · ${tr(next.files ? "required" : "optional")}</small></div>` : `<div class="empty">${tr("noNext")}</div>`)}</div>` +
+    title("today", date(d), `<span class="watch-local">${tr("clock")} <b id="liveclock">${time(now())}</b></span>`) +
+    `<div class="hero">${panel("progress", progress)}${panel("next", upcoming)}</div>` +
     panel("openAlerts", alertRows(waiting)) +
     panel("daily", rowsTable(rows)) +
     (old.length
@@ -801,7 +813,7 @@ function historyView() {
     title(
       "history",
       rows.length + " " + tr("records"),
-      btn("export", "export"),
+      btn("legacy", "legacy") + (btn("export", "export") + btn("xlsx", "XLSX")),
     ) +
     `<div class="panel toolbar">${dateField("hfrom", "from", historyFrom)}${dateField("hto", "to", historyTo)}${filterControls(["owner", "performer", "state", "cycle", "fileflag", "job"])}${select("historyorder", "order", ["newer", "older"], historyOrder)}</div><div class="panel">${table(
       [
@@ -838,11 +850,36 @@ const fieldSelect = (id, key, values, chosen, fn = tr) =>
   `<div class="field">${select(id, key, values, chosen, fn)}</div>`;
 function settings() {
   const p = data.prefs,
-    info = `<div class="inset"><p>${esc(data.workbook)}</p><p class="meta">${tr("lastSync")} · ${data.lastSync ? stamp(Date.parse(data.lastSync)) : "—"}</p><p class="meta">${tr("store")} · ${esc(data.store)}</p><p class="meta">${tr(data.syncError ? "syncError" : data.pending ? "waiting" : "synced")} · ${data.pending}</p>${data.syncError ? `<details><summary>${tr("detail")}</summary><small>${esc(data.syncError)}</small></details>` : ""}<div class="actions">${btn("sync", "retry")}${btn("workbook", "download")}${btn("backup", "backup")}${data.demo ? "" : btn("chooseBook", "browse")}</div></div>`;
-  return (
-    title("settings") +
-    `<div class="settingsgrid">${panel("appearance", `<div class="inset">${fieldSelect("pref-locale", "lang", ["vi", "en", "zh"], lang, (k) => ({ vi: "Tiếng Việt", en: "English", zh: "简体中文" })[k])}${fieldSelect("pref-theme", "theme", ["Dark", "Light", "Windows"], p.theme || "Dark")}${fieldSelect("pref-density", "density", ["regular", "compact"], p.density || "regular")}</div>`)}${panel("excel", info)}${panel("deviceSettings", `<div class="inset"><h3>LTD-1101J · ${tr(data.simulated ? "sim" : "disconnected")}</h3><p class="meta">${tr("usbHint")}</p>${fieldSelect("pref-usb", "simulate", ["OFF", "SIM"], p.usb || "OFF", (k) => tr(k === "SIM" ? "on" : "off"))}${fieldSelect("pref-audio", "audio", ["ON", "OFF"], p.audio || "ON", (k) => tr(k.toLowerCase()))}${field("advance", "advance", p.advance || 10, "number", 'min="0" max="1440"')}<div class="actions">${btn("advance", "save")}${btn("test", "test")}${data.simulated ? btn("testLamp", "lampTest") : ""}</div></div>`)}${panel("station", `<div class="inset"><p>${tr("people")} · ${data.people.filter((p) => p.active).length}</p><p>${tr("shiftPlan")} · ${data.plans.length ? esc(data.plans.at(-1).day.slice(0, 5) + " / " + data.plans.at(-1).night.slice(0, 5)) : "—"}</p><div class="actions">${btn("employee", "addEmployee")}${btn("plan", "shiftPlan")}${data.nativeTools ? btn("tools", "native") : ""}</div><p class="meta">${data.nativeTools ? tr("nativeHint") : ""}</p><p class="note">${tr("recovery")}</p></div>`)}${data.demo ? panel("demo", `<div class="inset"><p>${tr("demoHelp")}</p><div class="actions">${btn("demo", "demo")}</div></div>`) : ""}</div>`
-  );
+    info = `<div class="inset"><p>${esc(data.workbook)}</p><p class="meta">${tr("lastSync")} · ${data.lastSync ? stamp(Date.parse(data.lastSync)) : "—"}</p><p class="meta">${tr("store")} · ${esc(data.store)}</p><p class="meta">${tr(data.syncError ? "syncError" : data.pending ? "waiting" : "synced")} · ${data.pending}</p>${data.syncError ? `<details><summary>${tr("detail")}</summary><small>${esc(data.syncError)}</small></details>` : ""}<div class="actions">${btn("sync", "retry")}${btn("workbook", "download")}${btn("backup", "backup")}${btn("restore", "restore")}${btn("attachmentRoot", "store")}${data.pendingTasks.length ? btn("pendingEdits", "pendingEdits") : ""}${data.demo ? "" : btn("chooseBook", "browse")}</div></div>`;
+  const toggle = (id, key) => fieldSelect("pref-" + id, key, ["ON", "OFF"], p[id] || "OFF", k => tr(k.toLowerCase()));
+  const monitoring = panel("monitoring", `<div class="inset">
+    ${data.windowsPower ? toggle("awake", "awake") + (data.demo ? "" : toggle("startup", "startup")) : ""}
+    <div class="actions">${btn("timers", "timers")}</div><p class="meta">${tr("backgroundHelp")}</p>
+  </div>`);
+  const appearance = panel("appearance", `<div class="inset">
+    ${fieldSelect("pref-locale", "lang", ["vi", "en", "zh"], lang, k => ({ vi: "Tiếng Việt", en: "English", zh: "简体中文" })[k])}
+    ${fieldSelect("pref-theme", "theme", ["Dark", "Light", "Windows"], p.theme || "Dark")}
+    ${fieldSelect("pref-density", "density", ["regular", "compact"], p.density || "regular")}
+    ${fieldSelect("pref-size", "fontSize", ["standard", "large"], p.size || "standard")}
+  </div>`);
+  const device = panel("deviceSettings", `<div class="inset">
+    <h3>LTD-1101J · ${tr(data.simulated ? "sim" : "disconnected")}</h3>
+    <p class="meta">${tr("usbHint")}</p>
+    ${fieldSelect("pref-usb", "simulate", ["OFF", "SIM"], p.usb || "OFF", k => tr(k === "SIM" ? "on" : "off"))}
+    ${fieldSelect("pref-audio", "audio", ["ON", "OFF"], p.audio || "ON", k => tr(k.toLowerCase()))}
+    ${field("advance", "advance", p.advance || 10, "number", 'min="0" max="1440"')}
+    <div class="actions">${btn("advance", "save")}${btn("test", "test")}${data.simulated ? btn("testLamp", "lampTest") : ""}</div>
+  </div>`);
+  const plan = data.plans.at(-1);
+  const station = panel("station", `<div class="inset">
+    <p>${tr("people")} · ${data.people.filter(p => p.active).length}</p>
+    <p>${tr("shiftPlan")} · ${plan ? esc(plan.day.slice(0, 5) + " / " + plan.night.slice(0, 5)) : "—"}</p>
+    <div class="actions">${btn("employee", "people")}${btn("plan", "shiftPlan")}${btn("changePin", "changePin")}${btn("lock", "lock")}</div>
+    <p class="note">${tr("recovery")}</p>
+    ${data.nativeTools ? `<details><summary>${tr("native")}</summary><p>${tr("nativeHint")}</p>${btn("tools", "native")}</details>` : ""}
+  </div>`);
+  const demo = data.demo ? panel("demo", `<div class="inset"><p>${tr("demoHelp")}</p>${btn("demo", "demo")}</div>`) : "";
+  return title("settings") + `<div class="settingsgrid">${station}${appearance}${monitoring}${device}${panel("excel", info)}${demo}</div>`;
 }
 function modal(heading, body, footer = btn("close", "close")) {
   dialog.dataset.mode = "";
@@ -862,7 +899,7 @@ function facts(pairs) {
   return `<dl class="facts">${pairs.map(([k, v]) => `<div><dt>${tr(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
 }
 let detailId = "";
-async function detail(id) {
+async function detail(id, revise = false) {
   const o = data.occurrences.find((x) => x.id === id);
   if (!o) return;
   const revisions = await (
@@ -871,7 +908,7 @@ async function detail(id) {
   detailId = id;
   fileSelection = [];
   attempt = crypto.randomUUID();
-  const canSubmit = !revisions.length && o.at <= now(),
+  const canSubmit = (!revisions.length || revise) && o.at <= now(),
     out =
       (lang === "en" ? o.enOutput : lang === "zh" ? o.zhOutput : "") ||
       o.output;
@@ -893,6 +930,7 @@ async function detail(id) {
           ["result", tr(r.outcome === "NO_DATA" ? "noData" : "normal")],
           ["Excel", tr(o.pending ? "waiting" : "synced")],
           ["note", esc(r.note) || "—"],
+          ...(r.reason ? [["reasonLabel", esc(r.reason)]] : []),
         ]) +
         r.attachments
           .map((f, i) =>
@@ -908,7 +946,7 @@ async function detail(id) {
   }
   if (canSubmit) {
     const people = data.people.filter((p) => p.active).map((p) => p.code);
-    content += `<div class="formgrid">${fieldSelect("performer", "performer", ["", ...people], o.owner, (x) => (x ? codeLabel(x) : tr("choose")))}${fieldSelect("outcome", "result", ["COMPLETED", "NO_DATA"], "COMPLETED", (v) => tr(v === "NO_DATA" ? "noData" : "normal"))}<label class="field wide">${tr("note")}<textarea id="note"></textarea></label></div>`;
+    content += `<div class="formgrid">${fieldSelect("performer", "performer", ["", ...people], revise ? revisions[0].performer : o.owner, (x) => (x ? codeLabel(x) : tr("choose")))}${fieldSelect("outcome", "result", ["COMPLETED", "NO_DATA"], revise ? revisions[0].outcome : "COMPLETED", (v) => tr(v === "NO_DATA" ? "noData" : "normal"))}<label class="field wide">${tr("note")}<textarea id="note">${revise ? esc(revisions[0].note) : ""}</textarea></label>${revise ? field("reason", "reasonLabel") : ""}</div>`;
     const upload = `<div class="files" id="drop"><label class="filepick"><span>${tr("fileDrop")}</span><input type="file" id="upload" multiple ${
       o.extensions
         ? 'accept="' +
@@ -929,7 +967,7 @@ async function detail(id) {
     name(o),
     content,
     btn("close", "close") +
-      (canSubmit ? btn("submit", "submit", "primary") : ""),
+      (canSubmit ? btn("submit", revise ? "save" : "submit", "primary") : revisions.length ? btn("revise", "revise") : ""),
   );
   if (canSubmit) {
     updateFiles();
@@ -978,6 +1016,7 @@ function updateFiles() {
   $("[data-action=submit]").disabled =
     bad ||
     tooBig ||
+    ($("#reason") && !$("#reason").value.trim()) ||
     (o.files && !fileSelection.length) ||
     !$("#performer").value ||
     ($("#outcome").value === "NO_DATA" && !$("#note").value.trim());
@@ -989,6 +1028,7 @@ async function submit() {
     attempt,
     performer: $("#performer").value,
     note: $("#note").value,
+    reason: $("#reason")?.value || "",
     outcome: $("#outcome").value,
   }))
     body.append(key, v);
@@ -1084,10 +1124,10 @@ function renderRule(j) {
   }
   $("#rulebox").innerHTML = html;
 }
-async function editJob(original) {
+async function editJob(original, copy = false) {
   if (!(await requireManager())) return;
-  edited = original || null;
-  const j = original || {
+  edited = copy ? null : original || null;
+  const j = copy ? { ...original, id: "TSK-" + crypto.randomUUID().slice(0, 8).toUpperCase(), active: "NO" } : original || {
     id: "TSK-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
     name: "",
     cycle: "D",
@@ -1098,11 +1138,11 @@ async function editJob(original) {
   const people = data.people
     .filter((x) => x.active || x.code === j.owner)
     .map((x) => x.code);
-  const form = `<p class="meta">${esc(j.id)}</p>${!data.plans.length || !people.length ? `<details open class="note"><summary>${tr("station")}</summary><div class="formgrid">${people.length ? "" : field("quickcode", "code") + field("quickname", "personName") + btn("quickEmployee", "addEmployee")}${data.plans.length ? "" : field("quickday", "dayStart", "08:00", "time") + field("quicknight", "nightStart", "20:00", "time") + btn("quickPlan", "shiftPlan")}</div></details>` : ""}<div class="formgrid">${field("jobname", "name", j.name)}${fieldSelect("owner", "owner", ["", ...people], j.owner, (x) => (x ? codeLabel(x) : tr("choose")))}${fieldSelect("cycle", "cycle", ["D", "W", "M", "Q", "ONCE"], j.cycle || "D")}${fieldSelect("shift", "shift", ["DAY", "NIGHT", "DAY,NIGHT"], j.shifts || "DAY")}<div class="wide"><h3 class="sectionlabel">${tr("workdays")}</h3><div id="rulebox"></div></div>${field("schedule", "schedule", j.time || "", "time", 'step="1"')}${field("due", "deadline", j.due || "", "time", 'step="1"')}<label class="wide"><input id="offset" type="checkbox" ${j.offset === "1" ? "checked" : ""}> ${tr("nextday")}</label>${field("output", "output", j.output || "")}${fieldSelect("requirement", "files", ["NO", "YES"], j.files || "NO", (v) => tr(v === "YES" ? "required" : "optional"))}<div id="extensionbox" class="wide">${field("extensions", "formats", j.extensions || "")}</div><details class="wide"><summary>${tr("details")}</summary><div class="formgrid">${field("dept", "dept", j.department || "")}${field("jobnote", "note", j.note || "")}${field("enName", "enName", j.english || "")}${field("zhName", "zhName", j.chinese || "")}</div></details></div>`;
+  const form = `<p class="meta">${esc(j.id)}</p>${!data.plans.length || !people.length ? `<details open class="note"><summary>${tr("station")}</summary><div class="formgrid">${people.length ? "" : field("quickcode", "code") + field("quickname", "personName") + btn("quickEmployee", "addEmployee")}${data.plans.length ? "" : field("quickday", "dayStart", "08:00", "time") + field("quicknight", "nightStart", "20:00", "time") + btn("quickPlan", "shiftPlan")}</div></details>` : ""}<div class="formgrid">${field("jobname", "name", j.name)}${fieldSelect("owner", "owner", ["", ...people], j.owner, (x) => (x ? codeLabel(x) : tr("choose")))}${fieldSelect("cycle", "cycle", ["D", "W", "M", "Q", "ONCE"], j.cycle || "D")}${fieldSelect("shift", "shift", ["DAY", "NIGHT", "DAY,NIGHT"], j.shifts || "DAY")}<div class="wide"><h3 class="sectionlabel">${tr("workdays")}</h3><div id="rulebox"></div></div>${field("schedule", "schedule", j.time || "", "time", 'step="1"')}${field("due", "deadline", j.due || "", "time", 'step="1"')}<label class="wide"><input id="offset" type="checkbox" ${j.offset === "1" ? "checked" : ""}> ${tr("nextday")}</label>${field("output", "output", j.output || "")}${fieldSelect("requirement", "files", ["NO", "YES"], j.files || "NO", (v) => tr(v === "YES" ? "required" : "optional"))}<div id="extensionbox" class="wide">${field("extensions", "formats", j.extensions || "")}</div><details class="wide"><summary>${tr("details")}</summary><div class="formgrid">${field("dept", "dept", j.department || "")}${field("description", "description", j.description || "")}${fieldSelect("priority", "priority", ["", "HIGH", "NORMAL", "LOW"], j.priority || "", k => k ? tr(k) : "—")}${field("englishDescription", "englishDescription", j.englishDescription || "")}${field("englishOutput", "englishOutput", j.englishOutput || "")}${field("chineseDescription", "chineseDescription", j.chineseDescription || "")}${field("chineseOutput", "chineseOutput", j.chineseOutput || "")}${field("reminder", "reminder", j.reminder || "")}${field("jobnote", "note", j.note || "")}${field("enName", "enName", j.english || "")}${field("zhName", "zhName", j.chinese || "")}</div></details></div>`;
   modal(
-    tr(original ? "edit" : "add"),
+    tr(copy ? "duplicate" : original ? "edit" : "add"),
     form,
-    btn("close", "close") +
+    (edited ? btn("jobHistory", "history", "", j.id) + btn("duplicate", "duplicate", "", j.id) + btn("archive", "archive", "danger", j.id) : "") + btn("close", "close") +
       (j.active !== "YES" ? btn("saveJob", "draft", "", "NO") : "") +
       btn(
         "saveJob",
@@ -1136,6 +1176,13 @@ async function saveJob(active) {
     name: $("#jobname").value.trim(),
     owner: $("#owner").value,
     department: $("#dept").value,
+    description: $("#description").value,
+    priority: $("#priority").value,
+    englishDescription: $("#englishDescription").value,
+    englishOutput: $("#englishOutput").value,
+    chineseDescription: $("#chineseDescription").value,
+    chineseOutput: $("#chineseOutput").value,
+    reminder: $("#reminder").value,
     cycle,
     rule,
     shifts: $("#shift").value,
@@ -1216,7 +1263,7 @@ function showAlerts() {
   drillRows = data.occurrences
     .filter((o) => o.finished == null && o.at <= now())
     .sort((a, b) => a.at - b.at);
-  modal(tr("openAlerts"), alertRows(drillRows), btn("export", "export") + btn("close", "close"));
+  modal(tr("openAlerts"), alertRows(drillRows), (btn("export", "export") + btn("xlsx", "XLSX")) + btn("close", "close"));
   dialog.dataset.mode = "alerts";
 }
 function render() {
@@ -1315,6 +1362,10 @@ function refresh() {
   })().finally(() => (activeRefresh = null));
   return activeRefresh;
 }
+let lastInput = Date.now();
+for (const event of ["pointerdown", "keydown", "wheel", "pointermove"]) {
+  document.addEventListener(event, () => { lastInput = Date.now(); }, { passive: true });
+}
 let busy = false;
 async function perform(action, v, el) {
   switch (action) {
@@ -1409,6 +1460,23 @@ async function perform(action, v, el) {
     case "edit":
       await editJob(data.jobs.find((j) => j.id === v));
       return;
+    case "duplicate":
+      await editJob(edited, true);
+      return;
+    case "archive":
+      modal(tr("archive"), `<strong>${esc(name(edited))}</strong><p>${tr("archiveAsk")}</p>`,
+        btn("close", "close") + btn("confirmArchive", "archive", "danger"));
+      return;
+    case "confirmArchive":
+      await command("archive", { original: edited });
+      dialog.close();
+      await refresh();
+      return;
+    case "jobHistory": {
+      const entries = await (await api("job-history/" + encodeURIComponent(v))).json();
+      modal(tr("history"), entries.length ? entries.map(line => "<p>" + esc(line) + "</p>").join("") : empty());
+      return;
+    }
     case "quickEmployee": {
       const code = $("#quickcode").value.trim();
       await command("employee", {
@@ -1480,6 +1548,65 @@ async function perform(action, v, el) {
       await refresh();
       toast(tr(data.syncError ? "syncError" : "synced"));
       return;
+    case "timers":
+    case "restore":
+    case "attachmentRoot":
+    case "pendingEdits":
+    case "changePin": {
+      if (!(await requireManager())) return;
+      const fields = {
+        timers: () => field("idle", "idle", data.prefs.idle || 0, "number", 'min="0" max="1440"') +
+          field("retention", "retention", data.prefs.retention || 30, "number", 'min="1" max="3650"'),
+        restore: () => field("zipfile", "zipfile") + field("destination", "destination"),
+        attachmentRoot: () => field("attachmentRoot", "store", data.prefs.attachmentRoot || "attachments"),
+        pendingEdits: () => fieldSelect("pendingId", "job", data.pendingTasks, "", k => k),
+        changePin: () => field("newPin", "newPin", "", "password") + field("confirmPin", "confirmPin", "", "password"),
+      };
+      modal(tr(action === "attachmentRoot" ? "store" : action), fields[action](),
+        btn("close", "close") + btn("adminSave", action === "pendingEdits" ? "cancelEdit" : action === "restore" ? "restore" : "save", "primary", action));
+      return;
+    }
+    case "adminSave":
+      if (v === "timers") {
+        const idle = $("#idle"), retention = $("#retention");
+        if (!idle.value || !retention.value || !idle.reportValidity() || !retention.reportValidity()) return;
+        await command("retention", { value: retention.value });
+        await command("option", { key: "idle", value: idle.value });
+      } else if (v === "restore") {
+        const result = await command("restore", { value: $("#zipfile").value.trim(), key: $("#destination").value.trim() });
+        modal(tr("restore"), esc(result.path));
+        return;
+      } else if (v === "attachmentRoot") {
+        await command("attachment-root", { value: $("#attachmentRoot").value.trim() });
+      } else if (v === "pendingEdits") {
+        await command("cancel-edit", { value: $("#pendingId").value });
+      } else if (v === "changePin") {
+        if ($("#newPin").value !== $("#confirmPin").value) throw new Error("pinlength");
+        await command("pin", { value: $("#newPin").value });
+      }
+      dialog.close();
+      await refresh();
+      toast(tr("saved"));
+      return;
+    case "lock":
+      await command("lock");
+      managerUntil = 0;
+      toast(tr("locked"));
+      return;
+    case "legacy": {
+      const rows = await (await api("legacy")).json();
+      modal(tr("legacy"), table(["sheet","rowNumber","date","job","state"], rows.map(r =>
+        [r.sheet, r.row, r.date, r.task, r.marker].map(esc))));
+      return;
+    }
+    case "xlsx": {
+      const response = await api("export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(drillRows.map(o => o.id)) });
+      download(await response.blob(), "GTM.xlsx");
+      return;
+    }
+    case "revise":
+      if (await requireManager()) await detail(detailId, true);
+      return;
     case "tools":
       await command("tools");
       return;
@@ -1515,19 +1642,20 @@ async function perform(action, v, el) {
       await refresh();
       return;
     case "employee":
-      if (await requireManager())
-        modal(
-          tr("addEmployee"),
-          field("empcode", "code") + field("empname", "personName"),
-          btn("close", "close") + btn("saveEmployee", "save", "primary"),
-        );
+      if (await requireManager()) {
+        modal(tr("people"),
+          fieldSelect("employeeList", "people", ["", ...data.people.map(p => p.code)], "", k => k ? codeLabel(k) : tr("addEmployee")) +
+          field("empcode", "code") + field("empname", "personName") +
+          fieldSelect("empactive", "state", ["active", "inactive"], "active"),
+          btn("close", "close") + btn("saveEmployee", "save", "primary"));
+      }
       return;
     case "saveEmployee":
       await command("employee", {
         employee: {
           code: $("#empcode").value.trim(),
           name: $("#empname").value.trim(),
-          active: true,
+          active: $("#empactive").value === "active",
         },
       });
       dialog.close();
@@ -1611,14 +1739,20 @@ document.addEventListener("input", (e) => {
     filter().search = e.target.value;
     render();
   }
-  if (e.target.id === "note") updateFiles();
+  if (["note", "reason"].includes(e.target.id)) updateFiles();
 });
 document.addEventListener("change", async (e) => {
   const { id, value } = e.target;
   if (e.target.closest(".datecontrol"))
     e.target.nextElementSibling.textContent = value ? date(value) : "—";
   try {
-    if (id.startsWith("f-")) {
+    if (id === "employeeList") {
+      const person = data.people.find(p => p.code === value);
+      $("#empcode").value = person?.code || "";
+      $("#empcode").readOnly = !!person;
+      $("#empname").value = person?.name || "";
+      $("#empactive").value = person?.active === false ? "inactive" : "active";
+    } else if (id.startsWith("f-")) {
       filter()[id.slice(2)] = value;
       render();
     } else if (id.startsWith("pref-")) {
@@ -1695,6 +1829,12 @@ setInterval(() => {
 }, 2200);
 setInterval(() => {
   if (!data || closed) return;
+  if (page !== "today" && !busy && !document.querySelector("dialog[open]") &&
+      Number(data.prefs.idle) > 0 && Date.now() - lastInput >= Number(data.prefs.idle) * 60000) {
+    page = "today";
+    window.scrollTo(0, 0);
+    render();
+  }
   const signature =
     iso(now()) +
     "|" +

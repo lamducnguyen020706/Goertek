@@ -71,10 +71,11 @@ if shots:
     shots.mkdir(exist_ok=True, parents=True)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=args.chromium)
-    page = b.new_page(viewport={"width": 1366, "height": 768}, accept_downloads=True)
+    context = b.new_context(viewport={"width": 1366, "height": 768}, accept_downloads=True)
+    page = context.new_page()
     errors = []
     external = []
-    page.on(
+    context.on(
         "request",
         lambda r: (
             external.append(r.url.split("#")[0])
@@ -106,6 +107,18 @@ with sync_playwright() as p:
             page.screenshot(path=shots / (n + ".png"), animations="disabled")
 
     expect(page.locator("h1")).to_be_visible()
+    expect(page.locator('nav [aria-current="page"]')).to_have_attribute("data-value", "today")
+    hero = page.locator(".hero .panel")
+    page.set_viewport_size({"width": 1920, "height": 1080})
+    left, right = [card.bounding_box() for card in hero.all()]
+    assert left["y"] == right["y"] and left["height"] >= 340
+    shot("14-today-1920")
+    page.set_viewport_size({"width": 430, "height": 850})
+    left, right = [card.bounding_box() for card in hero.all()]
+    assert right["y"] >= left["y"] + left["height"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1366, "height": 768})
+    go("overview")
     initial = state()
     if initial["prefs"]["theme"] == "Light":
         req("action", {"kind": "unlock", "value": "246810"})
@@ -152,6 +165,18 @@ with sync_playwright() as p:
     page.select_option("#pref-theme", "Dark")
     expect(page.locator("html")).not_to_have_class("light")
     shot("11-settings")
+    click("timers")
+    page.locator("#retention").fill("45")
+    click("adminSave", "timers")
+    expect(page.locator("#dialog")).not_to_be_visible()
+    assert state()["prefs"]["retention"] == "45"
+    click("employee")
+    page.select_option("#employeeList", "DEMO01")
+    expect(page.locator("#empname")).not_to_be_empty()
+    assert page.locator("#empcode").evaluate("el => el.readOnly")
+    click("close")
+    page.select_option("#pref-usb", "SIM")
+    expect(select("testLamp")).to_be_visible()
     click("demo")
     shot("12-demo")
     before = {o["id"] for o in state()["occurrences"]}
@@ -234,8 +259,16 @@ with sync_playwright() as p:
     click("pause")
     expect(select("pause")).to_have_text("Tiếp tục ghi Excel")
     click("close")
-    while time.time() * 1000 < pair[0]["at"] + 1200:
-        page.wait_for_timeout(500)
+    page.close()
+    while time.time() * 1000 < pair[0]["at"] + 2200:
+        time.sleep(0.5)
+    request = urllib.request.Request(base + "/api/state", headers={"X-GTM-Session": token})
+    with urllib.request.urlopen(request) as r:
+        assert r.headers["X-GTM-Lamp"] == "on"
+    page = context.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url)
+    expect(page.locator("h1")).to_have_text("Công việc hôm nay")
     click("alerts")
     alert_list = page.locator("dialog .alertrows")
     expect(alert_list).to_be_visible()
@@ -296,6 +329,22 @@ with sync_playwright() as p:
     unresolved = {
         o["id"] for o in records if not o["finished"] and o["at"] <= time.time() * 1000
     }
+    go("history")
+    with page.expect_download() as download:
+        click("xlsx")
+    exported = load_workbook(download.value.path().open("rb"), read_only=True)
+    assert {r[0] for r in exported.active.values}.issuperset(o["id"] for o in pair)
+    amended = next(o for o in pair if not o["files"])
+    click("detail", amended["id"])
+    click("revise")
+    page.locator("#authpin").fill("246810")
+    page.locator("#authpin").press("Enter")
+    page.locator("#reason").fill("Corrected note")
+    page.locator("#note").fill("QA revision")
+    click("submit")
+    expect(page.locator("#dialog")).not_to_be_visible()
+    reports = json.loads(req("detail/" + amended["id"]))
+    assert len(reports) == 2 and reports[0]["reason"] == "Corrected note"
     # Verify the same history survives relaunch. Reset must archive only the demo.
     req("action", {"kind": "quit"})
     process.wait(timeout=20)

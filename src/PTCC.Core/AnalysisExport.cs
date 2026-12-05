@@ -4,7 +4,11 @@ using DocumentFormat.OpenXml.Spreadsheet;
 namespace Ptcc;
 public static class AnalysisExport{
     public static void WriteXlsx(string path,IReadOnlyList<AnalysisRow> rows){
-        using var document=SpreadsheetDocument.Create(path,SpreadsheetDocumentType.Workbook);
+        using var file=File.Create(path);
+        WriteXlsx(file,rows);
+    }
+    public static void WriteXlsx(Stream file,IReadOnlyList<AnalysisRow> rows){
+        using var document=SpreadsheetDocument.Create(file,SpreadsheetDocumentType.Workbook);
         var wb=document.AddWorkbookPart();wb.Workbook=new Workbook();
         var ws=wb.AddNewPart<WorksheetPart>();var data=new SheetData();ws.Worksheet=new Worksheet(data);
         var sheets=wb.Workbook.AppendChild(new Sheets());sheets.Append(new Sheet{Id=wb.GetIdOfPart(ws),SheetId=1,Name="GTM"});

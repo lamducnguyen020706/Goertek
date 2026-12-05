@@ -23,7 +23,7 @@ Cohort dùng ngày làm việc và bộ lọc ca, mã công việc, bộ phận,
 
 Mẫu số bằng 0 hiển thị dấu —. Thời gian thiếu hoặc âm được loại khỏi tính phân vị. P90 dùng nội suy tuyến tính giữa các vị trí trong dãy đã sắp xếp. Khoảng thời gian nộp là thời gian trôi qua, chưa đo thời lượng lao động. Một lần sửa kết quả vẫn dùng thời gian lần nộp đầu tiên cho đánh giá đúng hạn.
 
-Bấm trực tiếp thẻ KPI, người phụ trách trong bảng việc chờ, hoặc tên nhóm trong bảng phân tích để xem các lượt đóng góp và xuất CSV. Công cụ quản trị Windows giữ chức năng xuất XLSX, tùy chỉnh bố cục và các chế độ xem cũ.
+Bấm trực tiếp thẻ KPI, người phụ trách trong bảng việc chờ, hoặc tên nhóm trong bảng phân tích để xem các lượt đóng góp và xuất CSV hoặc XLSX. Trong Cài đặt, công cụ quản trị Windows cho phép mở bố cục phân tích đã lưu trước đây.
 
 So sánh mặc định dùng kỳ trước có cùng số ngày. Chênh lệch tỷ lệ được trình bày bằng điểm phần trăm. Khi phạm vi chứa hôm nay, thời điểm đánh giá kỳ trước lùi đúng số ngày của phạm vi, giữ cùng giờ địa phương để so phần thời gian đã trôi qua.
 

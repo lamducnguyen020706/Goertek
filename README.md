@@ -9,16 +9,16 @@ GTM quản lý công việc định kỳ tại trạm. Giao diện chạy trong 
 | Mac Apple Silicon | [GTM cho Apple Silicon](downloads/GTM-osx-arm64.zip) | Mở `GTM.app` hoặc `Start Demo.command`. |
 | Mac Intel | [GTM cho Intel](downloads/GTM-osx-x64.zip) | Mở `GTM.app` hoặc `Start Demo.command`. |
 
-![Tổng quan GTM, giao diện tối](docs/screenshots/01-overview-dark.png)
+![Màn hình chính Công việc hôm nay](docs/screenshots/14-today-1920.png)
 
 ## Bắt đầu
 
-1. Chọn **Quản lý công việc → Thêm công việc**. Trạm mới yêu cầu tạo PIN quản lý. Có thể thêm nhân viên và thiết lập giờ bắt đầu hai ca ngay trong biểu mẫu, hoặc qua **Cài đặt**.
+1. GTM mở **Công việc hôm nay** với tiến độ trong ngày và đồng hồ đếm ngược tới công việc kế tiếp. Khi lịch trống, bạn có thể chọn **Thêm công việc** ngay tại đây. Hoặc chọn **Quản lý công việc → Thêm công việc**. Trạm mới yêu cầu tạo PIN quản lý. Có thể thêm nhân viên và thiết lập giờ bắt đầu hai ca ngay trong biểu mẫu, hoặc qua **Cài đặt**.
 2. Nhập tên, người phụ trách, ca, chu kỳ, ngày và giờ thực hiện. Chỉ đặt hạn nộp hoặc yêu cầu tệp khi công việc có quy định đó. Chọn **Lưu và kích hoạt** để lập lịch, hoặc **Lưu nháp** để bổ sung sau. Định nghĩa đang chờ ghi Excel hiển thị trạng thái riêng.
 3. Khi đến giờ, mở **Cảnh báo** hoặc **Công việc hôm nay**, chọn **Nộp công việc**. Biểu mẫu điền sẵn người phụ trách. Chọn người thực hiện thay nếu cần, thêm tệp theo quy định rồi nộp. **Không phát sinh** yêu cầu ghi chú.
 4. Lần nộp thành công kết thúc lượt và giải quyết cảnh báo tương ứng. Nếu Excel đang khóa, kết quả và tệp vẫn nằm trong máy. Khi ghi được, GTM tự cập nhật dấu ✓ vào các sổ đang chứa lượt.
 5. Chọn **Tiến độ công việc** để mở một ô lịch tuần, tháng hoặc quý. Trong **Tổng quan**, bấm thẻ chỉ số để xem đúng các lượt đóng góp. **Lịch sử thực hiện** cho phép tra cứu kết quả, tải tệp và xuất CSV.
-6. Đóng tab vẫn giữ bộ lập lịch trong tiến trình GTM. Trên Windows, nhấp đúp biểu tượng GTM trong khay hệ thống để mở lại. Trên Mac, dùng **Open GTM.command** hoặc **Start Demo.command** theo phiên đang dùng. **Thoát GTM** dừng theo dõi. Khi mở lại, GTM khôi phục các lượt đến giờ còn chờ.
+6. Đóng tab vẫn giữ bộ lập lịch trong tiến trình GTM. Trên Windows, **Cài đặt → Giám sát và khởi động** cho phép giữ máy thức và tự chạy sau khi đăng nhập (bản sản xuất). Nhấp đúp biểu tượng GTM trong khay hệ thống để mở lại. Trên Mac, dùng **Open GTM.command** hoặc **Start Demo.command** theo phiên đang dùng. **Thoát GTM** dừng theo dõi. Khi mở lại, GTM khôi phục các lượt đến giờ còn chờ.
 
 Dữ liệu Windows nằm trong thư mục giải nén. Trên Mac, GTM dùng thư mục dữ liệu cá nhân do hệ điều hành cấp, dưới `Goertek/GTM/Production` hoặc `Goertek/GTM/DEMO`. **Cài đặt** hiển thị đường dẫn workbook và nơi lưu tệp. Dữ liệu thử và dữ liệu sản xuất độc lập.
 
@@ -26,7 +26,7 @@ Dữ liệu Windows nằm trong thư mục giải nén. Trên Mac, GTM dùng th�
 
 Đèn đã chọn là **LTD-1101J có còi**. Chọn thử âm thanh để nghe trên máy tính. Mục mô phỏng cho phép kiểm tra trạng thái yêu cầu báo động của ứng dụng. Việc điều khiển đèn thật cần xác định model bộ giao tiếp giữa máy tính và đèn, giao thức và kênh điều khiển, sau đó chạy thử tại trạm. Sổ trạng thái hiển thị rõ chế độ mô phỏng hoặc chưa kết nối.
 
-**Cài đặt → Sao lưu** tạo ZIP của SQLite, cấu hình, workbook và các tệp thuộc mọi phiên bản nộp. Trong **Cài đặt → Công cụ quản trị Windows**, **Khôi phục bản sao riêng** yêu cầu quyền quản lý, sao lưu hiện trạng rồi giải nén và kiểm tra tính toàn vẹn tại thư mục mới. Hãy thoát phiên đang chạy trước khi mở bản phục hồi. Quản lý có thể thay đổi thời gian giữ nhật ký và bản sao, mặc định 30 ngày. Thư mục `recovery` chứa tệp dở dang được giữ lại sau sự cố.
+**Cài đặt → Sao lưu** tạo ZIP của SQLite, cấu hình, workbook và các tệp thuộc mọi phiên bản nộp. Trong **Cài đặt** của trình duyệt, **Khôi phục bản sao riêng** yêu cầu quyền quản lý, sao lưu hiện trạng rồi giải nén và kiểm tra tính toàn vẹn tại thư mục mới. Hãy thoát phiên đang chạy trước khi mở bản phục hồi. Quản lý có thể thay đổi thời gian giữ nhật ký và bản sao, mặc định 30 ngày. Thư mục `recovery` chứa tệp dở dang được giữ lại sau sự cố.
 
 Để chuyển máy hoặc ổ đĩa, thoát GTM và sao chép nguyên thư mục. Khi cập nhật, sao lưu trước, giải nén bản phát hành vào thư mục mới và chuyển `data`, `attachments`, `config`, `backups`, `recovery` và `DEMO` (nếu dùng) khi GTM đã dừng. Nếu đã chọn workbook ngoài, sao chép tệp đó và chọn lại đường dẫn. Bật lại tùy chọn tự khởi chạy ở đường dẫn mới.
 

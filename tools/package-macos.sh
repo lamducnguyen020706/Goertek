@@ -17,8 +17,8 @@ cat > "$app/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>Goertek Task Management</string>
 <key>CFBundleExecutable</key><string>GTM</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.3.0</string>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>0.3.2</string>
+<key>CFBundleVersion</key><string>5</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST

@@ -20,6 +20,7 @@ public sealed class WorkspaceHost : IAsyncDisposable
     readonly string token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
     readonly Action<bool>? alarm;
     readonly Action? tools, exit;
+    readonly Action<string, bool>? windowsOption;
     readonly SimulatedBeacon beacon = new();
     Task? worker;
     List<Slot> slots = [];
@@ -33,9 +34,9 @@ public sealed class WorkspaceHost : IAsyncDisposable
     public CancellationToken Stopping => app.Lifetime.ApplicationStopping;
     public string Address => app.Urls.Single();
     public string LaunchUrl => Address + "/#" + token;
-    public WorkspaceHost(Station station, SemaphoreSlim gate, Action<bool>? alarm = null, Action? tools = null, Action? exit = null)
+    public WorkspaceHost(Station station, SemaphoreSlim gate, Action<bool>? alarm = null, Action? tools = null, Action? exit = null, Action<string, bool>? windowsOption = null)
     {
-        this.station = station; this.gate = gate; this.alarm = alarm; this.tools = tools; this.exit = exit;
+        this.station = station; this.gate = gate; this.alarm = alarm; this.windowsOption = windowsOption; this.tools = tools; this.exit = exit;
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(o => { o.Listen(IPAddress.Loopback, 0); o.Limits.MaxRequestBodySize = 128L * 1024 * 1024; });
@@ -77,6 +78,18 @@ public sealed class WorkspaceHost : IAsyncDisposable
             var file = report.Attachments[index];
             return Results.File(Path.GetFullPath(Path.Combine(station.Root, file.Path)), "application/octet-stream", file.Name);
         }));
+        app.MapGet("/api/legacy", async () => await Locked(station.Legacy));
+        app.MapGet("/api/job-history/{id}", async (string id) => await Locked(() => station.TaskHistory(id)));
+        app.MapPost("/api/export", async (string[] ids) => await Locked(() =>
+        {
+            var selected = ids.ToHashSet();
+            var first = station.FirstSubmissions();
+            var rows = slots.Where(s => selected.Contains(s.Id)).Select(s =>
+                new AnalysisRow(s, first.TryGetValue(s.Id, out var date) ? date : null, s.FirstAcknowledged)).ToList();
+            using var file = new MemoryStream();
+            AnalysisExport.WriteXlsx(file, rows);
+            return Results.Bytes(file.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "GTM.xlsx");
+        }));
         app.MapGet("/api/detail/{id}", async (string id) => await Locked(() => station.Revisions(id)));
         app.MapGet("/api/workbook", async () => await Locked(() => Results.Bytes(File.ReadAllBytes(station.WorkbookPath), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Path.GetFileName(station.WorkbookPath))));
         app.MapGet("/api/sample", () => station.IsDemo ? Results.File(Path.Combine(station.Root, "samples", "DEMO-report.txt"), "text/plain", "DEMO-report.txt") : Results.NotFound());
@@ -86,7 +99,7 @@ public sealed class WorkspaceHost : IAsyncDisposable
         await Locked(() => { Tick(true); return true; });
         await app.StartAsync(); worker = Schedule();
     }
-    public void Open() => Process.Start(new ProcessStartInfo(LaunchUrl) { UseShellExecute = true });
+    public void Open(bool settings = false) => Process.Start(new ProcessStartInfo(settings ? Address + "/?page=settings#" + token : LaunchUrl) { UseShellExecute = true });
     async Task<T> Locked<T>(Func<T> work)
     {
         await gate.WaitAsync();
@@ -132,7 +145,7 @@ public sealed class WorkspaceHost : IAsyncDisposable
         slots = station.Slots(DateOnly.MinValue, DateOnly.MaxValue);
         var first = station.FirstSubmissions();
         var pending = station.QueuedSlots();
-        var prefs = new[] { "locale", "theme", "audio", "usb", "advance", "density" }.ToDictionary(k => k, k => station.Get(k));
+        var prefs = new[] { "locale", "theme", "audio", "usb", "advance", "density", "size", "awake", "startup", "idle", "retention", "attachmentRoot" }.ToDictionary(k => k, k => station.Get(k));
         beacon.Connect(prefs["usb"] == "SIM"); soundEnabled = prefs["audio"] != "OFF";
         var data = new
         {
@@ -143,6 +156,7 @@ public sealed class WorkspaceHost : IAsyncDisposable
             hasPin = station.HasPin,
             demo = station.IsDemo,
             nativeTools = tools != null,
+            windowsPower = windowsOption != null,
             workbook = station.WorkbookPath,
             lastSync = station.Get("lastSync"),
             store = Path.Combine(station.Root, station.Get("attachmentRoot", "attachments")),
@@ -192,7 +206,25 @@ public sealed class WorkspaceHost : IAsyncDisposable
             case "job": station.Propose(c.Job ?? throw new ArgumentException("name"), c.Original); break;
             case "employee": station.Employee(c.Employee ?? throw new ArgumentException("employee")); break;
             case "plan": station.AddPlan(c.Plan ?? throw new ArgumentException("plan")); break;
-            case "option": station.Option(c.Key ?? "", value); Refresh(); return new { admin = station.Admin };
+            case "option":
+                if (c.Key is "awake" or "startup")
+                {
+                    station.Guard();
+                    if (windowsOption == null || c.Key == "startup" && station.IsDemo || value is not ("ON" or "OFF"))
+                        throw new ArgumentException("option");
+                    windowsOption(c.Key, value == "ON");
+                }
+                station.Option(c.Key ?? "", value); Refresh(); return new { admin = station.Admin };
+            case "pin": station.Pin(value); break;
+            case "attachment-root": station.AttachmentRoot(value); break;
+            case "cancel-edit": station.CancelEdit(value); break;
+            case "archive": station.Archive(c.Original ?? throw new ArgumentException("conflict")); break;
+            case "retention":
+                if (!int.TryParse(value, out int days)) throw new ArgumentException("time");
+                station.Retention(days); break;
+            case "restore":
+                if (!File.Exists(value) || !Directory.Exists(c.Key)) throw new ArgumentException("path");
+                return new { path = station.RestoreCopy(value, c.Key) };
             case "workbook":
                 if (station.IsDemo) throw new ArgumentException("demo");
                 station.ChooseWorkbook(value); break;
@@ -239,7 +271,7 @@ public sealed class WorkspaceHost : IAsyncDisposable
             }
             return await Locked(() =>
             {
-                station.Submit(id, attempt, form["outcome"] == "NO_DATA" ? "NO_DATA" : "COMPLETED", performer, performer, form["note"].ToString(), paths);
+                station.Submit(id, attempt, form["outcome"] == "NO_DATA" ? "NO_DATA" : "COMPLETED", performer, performer, form["note"].ToString(), paths, form["reason"].ToString());
                 Refresh(); retry = DateTimeOffset.MinValue;
                 return Results.Ok(new { completed = true, pending = station.Waiting(id) });
             });

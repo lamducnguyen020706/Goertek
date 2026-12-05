@@ -660,17 +660,53 @@ th button {
 }
 .hero {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.2vw, 24px);
+  margin-bottom: 16px;
 }
-.clock {
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: -0.04em;
+.hero .panel {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-height: clamp(260px, 33vh, 400px);
 }
-.hero .track {
-  margin: 10px 0;
+.hero .panelhead { padding: 16px clamp(16px, 1.65vw, 32px); }
+.hero .panelhead h2 { font-size: clamp(19px, 1.4vw, 27px); }
+.watch-body {
+  flex: 1;
+  padding: clamp(16px, 1.65vw, 32px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 6px;
+  overflow-wrap: anywhere;
 }
+.watch-count, .watch-timer {
+  font-size: clamp(44px, 4.5vw, 88px);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -.04em;
+}
+.watch-count strong { color: var(--green); }
+.watch-count span { font-size: .56em; color: var(--sub); margin-left: .25em; }
+.watch-timer { color: var(--amber); }
+.watch-caption, .watch-stats, .watch-local { color: var(--sub); font-size: clamp(15px, 1.1vw, 21px); }
+.watch-local b { display: block; color: var(--ink); text-align: end; }
+.watch-stats { display: flex; flex-wrap: wrap; gap: 1.6em; }
+.watch-stats b { margin-left: .3em; }
+.watch-body progress {
+  appearance: none; width: 100%; height: 10px; margin-block: 12px;
+  border: 0; background: var(--raised); border-radius: 5px; overflow: hidden;
+}
+.watch-body progress::-webkit-progress-bar { background: var(--raised); }
+.watch-body progress::-webkit-progress-value { background: var(--green); }
+.watch-body progress::-moz-progress-bar { background: var(--green); }
+.watch-name, .watch-empty h3 { font-size: clamp(20px, 1.6vw, 32px); font-weight: 600; }
+.watch-empty { gap: 18px; }
+.watch-foot { margin-top: 4px; }
+.large-type { font-size: 17px; }
+.large-type :is(.meta, .empty, .field, .toolbar label, td, .badge) { font-size: 1rem; }
 .alertrows {
   max-height: 255px;
   overflow: auto;
@@ -891,7 +927,7 @@ details > summary {
     grid-template-columns: 1fr;
   }
   .hero {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #breadcrumbs {
     display: none;
@@ -909,7 +945,8 @@ details > summary {
     --fixed: 145px;
   }
 }
-@media (max-width: 560px) {
+@media (max-width: 680px) {
+  .hero .panel { min-height: auto; }
   .hero,
   .formgrid {
     grid-template-columns: 1fr;

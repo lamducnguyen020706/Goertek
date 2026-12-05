@@ -80,7 +80,7 @@ public sealed partial class Station : IDisposable
     {
         Guard();
         if (key == "reminder" && (!int.TryParse(value, out var n) || n < 1 || n > 10080)) throw new ArgumentException("reminder");
-        if (key == "advance" && (!int.TryParse(value, out var minutes) || minutes < 0 || minutes > 1440)) throw new ArgumentException("time");
+        if (key is "advance" or "idle" && (!int.TryParse(value, out var minutes) || minutes < 0 || minutes > 1440)) throw new ArgumentException("time");
         if (key is not ("advance" or "reminder" or "theme" or "locale" or "usb" or "audio" or "density" or "size" or "awake" or "startup" or "idle")) throw new ArgumentException("option");
         Set(key, value);
     }

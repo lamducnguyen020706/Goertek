@@ -1,18 +1,18 @@
 {
   "GTM-win-x64.zip": {
-    "bytes": 90960541,
-    "sha256": "1a65540e3aea2ca88febd2eb12da388d4cb85ee43ce061ba9facff21fe0ec964"
+    "bytes": 91126862,
+    "sha256": "2c0b6da5914718a8e93ea8a8bf8a2ced06e7eac291602e2d424584b283237e2e"
   },
   "GTM-Demo-win-x64.zip": {
-    "bytes": 90968335,
-    "sha256": "e2e194d1c96098739c6298dad4ec48195fcc3a693d6f4b857e0d8c68c4b34332"
+    "bytes": 91134666,
+    "sha256": "defc6c39b33f79bb108e2f5d7f74acfc7fc25a7d25e47899ba64e98ea8e28a81"
   },
   "GTM-osx-arm64.zip": {
-    "bytes": 49632035,
-    "sha256": "f7e64cbc4fdcb05eb2f91437e23b02aeeaa64f4edde4fb62124ce104784cd2e2"
+    "bytes": 49797859,
+    "sha256": "e6b1c2a484cc31c4d8ba585a343175e0079e2ef7ec155a692d63caf4ae7bb47a"
   },
   "GTM-osx-x64.zip": {
-    "bytes": 52375185,
-    "sha256": "5e19aeb970bdf14934ea4074322c00fe5ac029e92921b2381337057c89058921"
+    "bytes": 52541009,
+    "sha256": "77991b5a7e79d2a5a328c98eb42d8ebd50bd545c141aa2600a8164dd6bf470b1"
   }
 }

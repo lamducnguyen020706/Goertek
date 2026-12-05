@@ -39,11 +39,23 @@ internal sealed partial class Main : Window
             if (ringing == active) return;
             if (active) sound.PlayLooping(); else sound.Stop();
             ringing = active;
-        }, () => Dispatcher.BeginInvoke(new Action(() => { ShowWindow(); _ = Go(5); })),
-        () => Dispatcher.BeginInvoke(new Action(async () => await Exit(false))));
+        }, () => Dispatcher.BeginInvoke(new Action(() => { ShowWindow(); _ = Go(1); })),
+        () => Dispatcher.BeginInvoke(new Action(async () => await Exit(false))), ApplyWindowsOption);
         await Task.Run(host.Start);
         workspace = host;
         SetThreadExecutionState(await Run(() => station.Get("awake") == "ON") ? 0x80000001u : 0x80000000u);
+    }
+
+    void ApplyWindowsOption(string key, bool enabled)
+    {
+        if (key == "awake")
+        {
+            Dispatcher.Invoke(() => SetThreadExecutionState(enabled ? 0x80000001u : 0x80000000u));
+            return;
+        }
+        using var run = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+        if (enabled) run.SetValue("GTM", "\"" + Environment.ProcessPath + "\"");
+        else run.DeleteValue("GTM", false);
     }
 
     public void OpenWorkspace() => workspace?.Open();
@@ -66,7 +78,7 @@ internal sealed partial class Main : Window
         tray.DoubleClick += (_, _) => workspace?.Open();
         tray.ContextMenuStrip = new Forms.ContextMenuStrip();
         tray.ContextMenuStrip.Items.Add("GTM", null, (_, _) => workspace?.Open());
-        tray.ContextMenuStrip.Items.Add("Công cụ quản trị · Station tools", null, (_, _) => ShowWindow());
+        tray.ContextMenuStrip.Items.Add("Công cụ quản trị · Station tools", null, (_, _) => workspace?.Open(settings: true));
         tray.ContextMenuStrip.Items.Add("Thoát · Exit", null, async (_, _) => await Exit());
         Closing += (_, e) => { if (!closing) { e.Cancel = true; Hide(); tray.ShowBalloonTip(2000, "GTM", L("GTM tiếp tục theo dõi trong khay hệ thống.|GTM 将继续在系统托盘中监控。"), Forms.ToolTipIcon.Info); } };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.F11) { Full(); e.Handled = true; } if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { search?.Focus(); search?.SelectAll(); e.Handled = true; } };
