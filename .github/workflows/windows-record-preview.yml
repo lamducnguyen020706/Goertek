@@ -25,21 +25,32 @@ jobs:
           Write-Output "ffmpeg=$ffmpeg desktop=$desktop session=$([Diagnostics.Process]::GetCurrentProcess().SessionId)"
           New-Item -Path 'HKLM:\Software\Policies\Microsoft\Edge' -Force | Out-Null
           New-ItemProperty -Path 'HKLM:\Software\Policies\Microsoft\Edge' -Name HideFirstRunExperience -Value 1 -PropertyType DWord -Force | Out-Null
+          New-ItemProperty -Path 'HKLM:\Software\Policies\Microsoft\Edge' -Name TranslateEnabled -Value 0 -PropertyType DWord -Force | Out-Null
+          $keys = New-Object -ComObject WScript.Shell
           Start-Process explorer.exe -ArgumentList $desktop
           Start-Sleep -Seconds 3
-          $recorder = Start-Process -FilePath $ffmpeg -ArgumentList @('-y','-f','gdigrab','-framerate','12','-i','desktop','-t','85','-c:v','libx264','-preset','ultrafast','-crf','26','recording/GTM-Windows-desktop.mp4') -PassThru -NoNewWindow -RedirectStandardError 'recording/ffmpeg.log'
+          $recorder = Start-Process -FilePath $ffmpeg -ArgumentList @('-y','-f','gdigrab','-framerate','12','-i','desktop','-t','110','-c:v','libx264','-preset','ultrafast','-crf','26','recording/GTM-Windows-desktop.mp4') -PassThru -NoNewWindow -RedirectStandardError 'recording/ffmpeg.log'
           Start-Sleep -Seconds 4
-          Start-Process explorer.exe -ArgumentList (Join-Path $desktop 'GTM-Windows-1.zip')
-          Start-Sleep -Seconds 5
-          Expand-Archive (Join-Path $desktop 'GTM-Windows-1.zip') -DestinationPath $dest
-          Start-Process explorer.exe -ArgumentList (Join-Path $desktop 'GTM-Windows-2.zip')
-          Start-Sleep -Seconds 5
-          Expand-Archive (Join-Path $desktop 'GTM-Windows-2.zip') -DestinationPath $dest
+          foreach ($part in @('GTM-Windows-1.zip', 'GTM-Windows-2.zip')) {
+            Start-Process explorer.exe -ArgumentList (Join-Path $desktop $part)
+            Start-Sleep -Seconds 3
+            if (-not $keys.AppActivate($part.Replace('.zip',''))) { throw "Explorer did not open $part" }
+            $keys.SendKeys('^a')
+            Start-Sleep -Milliseconds 500
+            $keys.SendKeys('^c')
+            Start-Sleep -Seconds 2
+            Start-Process explorer.exe -ArgumentList $dest
+            Start-Sleep -Seconds 3
+            if (-not $keys.AppActivate('GTM-Setup')) { throw 'Destination Explorer window did not open' }
+            $keys.SendKeys('^v')
+            Start-Sleep -Seconds 15
+            if (-not (Test-Path (Join-Path $dest 'GTM/GTM.exe'))) { throw 'Explorer copy did not create GTM.exe' }
+          }
           Start-Process explorer.exe -ArgumentList (Join-Path $dest 'GTM')
           Start-Sleep -Seconds 5
           Start-Process (Join-Path $dest 'GTM/GTM.exe') -WorkingDirectory (Join-Path $dest 'GTM')
           Start-Sleep -Seconds 30
-          $recorder.WaitForExit(85000) | Out-Null
+          $recorder.WaitForExit(110000) | Out-Null
           if (-not (Test-Path 'recording/GTM-Windows-desktop.mp4')) { throw (Get-Content 'recording/ffmpeg.log' -Raw) }
           Write-Output "video bytes=$((Get-Item 'recording/GTM-Windows-desktop.mp4').Length)"
       - uses: actions/upload-artifact@v4
