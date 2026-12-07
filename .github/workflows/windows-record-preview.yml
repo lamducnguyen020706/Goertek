@@ -23,9 +23,11 @@ jobs:
           $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
           if (-not $ffmpeg) { choco install ffmpeg -y --no-progress; $ffmpeg = (Get-Command ffmpeg).Source }
           Write-Output "ffmpeg=$ffmpeg desktop=$desktop session=$([Diagnostics.Process]::GetCurrentProcess().SessionId)"
+          New-Item -Path 'HKLM:\Software\Policies\Microsoft\Edge' -Force | Out-Null
+          New-ItemProperty -Path 'HKLM:\Software\Policies\Microsoft\Edge' -Name HideFirstRunExperience -Value 1 -PropertyType DWord -Force | Out-Null
           Start-Process explorer.exe -ArgumentList $desktop
           Start-Sleep -Seconds 3
-          $recorder = Start-Process -FilePath $ffmpeg -ArgumentList @('-y','-f','gdigrab','-framerate','12','-i','desktop','-t','65','-c:v','libx264','-preset','ultrafast','-crf','26','recording/GTM-Windows-desktop.mp4') -PassThru -NoNewWindow -RedirectStandardError 'recording/ffmpeg.log'
+          $recorder = Start-Process -FilePath $ffmpeg -ArgumentList @('-y','-f','gdigrab','-framerate','12','-i','desktop','-t','85','-c:v','libx264','-preset','ultrafast','-crf','26','recording/GTM-Windows-desktop.mp4') -PassThru -NoNewWindow -RedirectStandardError 'recording/ffmpeg.log'
           Start-Sleep -Seconds 4
           Start-Process explorer.exe -ArgumentList (Join-Path $desktop 'GTM-Windows-1.zip')
           Start-Sleep -Seconds 5
@@ -36,8 +38,8 @@ jobs:
           Start-Process explorer.exe -ArgumentList (Join-Path $dest 'GTM')
           Start-Sleep -Seconds 5
           Start-Process (Join-Path $dest 'GTM/GTM.exe') -WorkingDirectory (Join-Path $dest 'GTM')
-          Start-Sleep -Seconds 20
-          $recorder.WaitForExit(65000) | Out-Null
+          Start-Sleep -Seconds 30
+          $recorder.WaitForExit(85000) | Out-Null
           if (-not (Test-Path 'recording/GTM-Windows-desktop.mp4')) { throw (Get-Content 'recording/ffmpeg.log' -Raw) }
           Write-Output "video bytes=$((Get-Item 'recording/GTM-Windows-desktop.mp4').Length)"
       - uses: actions/upload-artifact@v4
