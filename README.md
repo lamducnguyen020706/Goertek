@@ -9,6 +9,8 @@ GTM quản lý công việc định kỳ tại trạm. Giao diện chạy trong 
 | Mac Apple Silicon | [GTM cho Apple Silicon](downloads/GTM-osx-arm64.zip) | Mở `GTM.app` hoặc `Start Demo.command`. |
 | Mac Intel | [GTM cho Intel](downloads/GTM-osx-x64.zip) | Mở `GTM.app` hoặc `Start Demo.command`. |
 
+Nếu bị giới hạn tải 50 MB, tải [phần 1](downloads/GTM-win-x64.zip.001), [phần 2](downloads/GTM-win-x64.zip.002) và [Ghep-GTM.cmd](downloads/Ghep-GTM.cmd) vào cùng một thư mục. Chạy `Ghep-GTM.cmd` để tạo và kiểm tra `GTM-win-x64.zip`, rồi giải nén ZIP và mở `GTM/GTM.exe`.
+
 ![Màn hình chính Công việc hôm nay](docs/screenshots/14-today-1920.png)
 
 ## Bắt đầu
