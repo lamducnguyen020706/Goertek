@@ -12,13 +12,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: windows-desktop-recording
-          run-id: 47799626190
+          run-id: 47800312182
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: recording
       - name: Push recording for review
         shell: pwsh
         run: |
-          git checkout -b windows-video-review
+          git fetch origin windows-video-review
+          git checkout -B windows-video-review origin/windows-video-review
           Copy-Item recording/GTM-Windows-desktop.mp4 preview/GTM-Windows-desktop.mp4
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
